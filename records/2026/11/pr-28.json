@@ -1,0 +1,73 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 28,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/28",
+  "title": "feat: evidence standard v1 — AI trailers, PR evidence sections, review-comment check",
+  "author": "kms-khoaakt",
+  "base": "main",
+  "head_sha": "4e86b2883bf3f420e8454465f2cd7ef155e4e94e",
+  "merged": true,
+  "merged_by": "kms-khoaakt",
+  "merged_at": "2026-11-30T14:09:19Z",
+  "merge_commit_sha": "ac318d6221a54751f3bae9df58a87aea70be157d",
+  "created_at": "2026-11-30T14:05:52Z",
+  "labels": [],
+  "body": "## Summary\n\nAdds the engineering evidence standard so every merged change in this repo is auditable later: who or what wrote it (exact model), why, what was run, who reviewed it and what they said. Same kit as [velox-control-plane#267](https://github.com/kms-healthcare/velox-control-plane/pull/267); canonical copy in `velox-spec` `governance/evidence-kit/`. Applies to PRs opened on or after **2026-12-01 (+07)**; earlier PRs are not judged. Rules: `docs/engineering/evidence-standard.md`.\n\n- `Evidence check` workflow: commit trailers (`AI-Assisted` / `AI-Tool` / `AI-Model`), PR sections + `Refs:`, an Approve needs a comment (re-runs on review events)\n- `Evidence record` workflow: one JSON per merged PR on the `evidence-log` branch\n- PR template, commit template, `.githooks/commit-msg`, agent instructions\n\nRefs: none — process change, no ticket\n\n## Evidence\n\n- The kit's rules have 18 unit tests in velox-control-plane#267 (all pass) and were run against real PRs through the GitHub API there.\n- Applied here by `governance/evidence-kit/apply.py`; it also checks that `.gitignore` does not swallow the kit files.\n- On this PR the `Evidence check` job should report `exempt-legacy` (opened before the effective date) — that is the expected pass.\n- NOT verified: the `Evidence record` workflow (first real run is the first merge after this lands).\n\n## AI involvement\n\nAI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-sonnet-5-5\n\n## Drift\n\nNone.\n\n## Reviewer notes\n\n- Making the check block merge needs a ruleset edit (add required check `Evidence check`) by a repo admin, **after** this PR merges — a required check that never ran blocks every PR. Until then a failing check is visible but not a gate.\n- The check runs from the PR's own checkout; any diff to `scripts/evidence/` or `.github/workflows/evidence*.yml` deserves a close read. Do not hand-edit those files in this repo: change the canonical kit and re-sync.\n- Repo variable `EVIDENCE_REPORT_ONLY=true` downgrades failures to warnings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "726caa6d3f88fb0cb33e07a36a1f4f07755700caa75f1a9718f80d35ee4eeb2f",
+  "sections": {
+    "summary": "Adds the engineering evidence standard so every merged change in this repo is auditable later: who or what wrote it (exact model), why, what was run, who reviewed it and what they said. Same kit as [velox-control-plane#267](https://github.com/kms-healthcare/velox-control-plane/pull/267); canonical copy in `velox-spec` `governance/evidence-kit/`. Applies to PRs opened on or after **2026-12-01 (+07)**; earlier PRs are not judged. Rules: `docs/engineering/evidence-standard.md`.\n\n- `Evidence check` workflow: commit trailers (`AI-Assisted` / `AI-Tool` / `AI-Model`), PR sections + `Refs:`, an Approve needs a comment (re-runs on review events)\n- `Evidence record` workflow: one JSON per merged PR on the `evidence-log` branch\n- PR template, commit template, `.githooks/commit-msg`, agent instructions\n\nRefs: none — process change, no ticket",
+    "evidence": "- The kit's rules have 18 unit tests in velox-control-plane#267 (all pass) and were run against real PRs through the GitHub API there.\n- Applied here by `governance/evidence-kit/apply.py`; it also checks that `.gitignore` does not swallow the kit files.\n- On this PR the `Evidence check` job should report `exempt-legacy` (opened before the effective date) — that is the expected pass.\n- NOT verified: the `Evidence record` workflow (first real run is the first merge after this lands).",
+    "ai involvement": "AI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-sonnet-5-5",
+    "drift": "None.",
+    "reviewer notes": "- Making the check block merge needs a ruleset edit (add required check `Evidence check`) by a repo admin, **after** this PR merges — a required check that never ran blocks every PR. Until then a failing check is visible but not a gate.\n- The check runs from the PR's own checkout; any diff to `scripts/evidence/` or `.github/workflows/evidence*.yml` deserves a close read. Do not hand-edit those files in this repo: change the canonical kit and re-sync.\n- Repo variable `EVIDENCE_REPORT_ONLY=true` downgrades failures to warnings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "exempt-legacy",
+    "violations": [],
+    "notes": [
+      "opened 2026-11-30T14:05:52Z, before the standard took effect (2026-11-30T17:00:00Z)"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "4e86b2883bf3f420e8454465f2cd7ef155e4e94e",
+      "author": "kms-khoaakt",
+      "subject": "feat: evidence standard v1 — AI trailers, PR evidence sections, review-comment check",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [
+        "Claude Sonnet 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": [
+        "none — process change, no ticket"
+      ]
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "queued",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46435810713/job/141907374110"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46435199710/job/141905204256"
+    }
+  ],
+  "recorded_at": "2026-11-30T14:09:30.300Z"
+}
