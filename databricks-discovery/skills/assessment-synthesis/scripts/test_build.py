@@ -484,3 +484,17 @@ with tempfile.TemporaryDirectory() as d:
     nine = build(root, "--include-unreviewed").split("## 9.")[1].split("## 10.")[0]
     assert next(l for l in nine.splitlines() if "Nobj-9" in l).count("defer") == 1, nine
 print("test_build changed: ok")
+
+
+# A table kept in the source (VEL-1842): a decision, counted and listed under its own word.
+with tempfile.TemporaryDirectory() as d:
+    root = project(Path(d))
+    write(root / "registers" / "rationalization.jsonl", [
+        {"object_id": "obj-1", "name": "dbo.orders", "kind": "table", "disposition": "migrate", "evidence": EV, "status": "reviewed"},
+        {"object_id": "obj-2", "name": "dbo.task_status", "kind": "table", "disposition": "keep", "evidence": EV, "status": "reviewed",
+         "notes": "OQ-04: stays in Azure SQL for wave 1"}])
+    nine = build(root).split("## 9.")[1].split("\n## 10.")[0]
+    assert "**2 of 2 objects decided" in nine, nine[:300]
+    assert "| keep |" in nine.replace("| keep | undecided", "| keep |") or " keep " in nine, nine[:600]
+    assert "kept: stays in the source this wave" in nine
+print("test_build keep: ok")

@@ -42,7 +42,7 @@ ALL_KINDS = tuple(k for kinds in KINDS.values() for k in kinds)
 # ticked in or out one by one on the Scope step. Measured 2026-10-19: five Kafka topics in one record.
 SEVERAL = re.compile(r",\s|\s(and|&)\s")
 DISPOSITIONS = {
-    "data": ("migrate", "modernize", "retire", "defer"),
+    "data": ("migrate", "modernize", "retire", "defer", "keep"),
     "workloads": ("convert", "rewrite", "retire", "keep"),
     "consumers": ("repoint", "replace", "retire"),
 }
