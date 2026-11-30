@@ -905,6 +905,17 @@ def main():
     axis_c = "\n".join(l for l in intake.splitlines() if l.strip().startswith(">"))
     suff_bad = evidence_gaps(md_text(root / "sufficiency.md"))
     author = parse_author_sections(Path(a.author_sections)) if a.author_sections else {}
+    # The five sections are the report's target design; a migration's reader decides on them. The
+    # FINAL build refuses to ship without them and writes nothing; the DRAFT keeps the placeholder
+    # and says which are missing (VEL-1834: two runs shipped "Author section not provided").
+    missing = [k for k in AUTHOR_CAPS if not author.get(k, "").strip()]
+    if missing and draft is None:
+        print(f"FINAL REFUSED: author sections missing: {', '.join(missing)} — write them in "
+              "author-sections.md (§6) and pass --author-sections; nothing was written.", file=sys.stderr)
+        sys.exit(4)
+    if missing:
+        print(f"warning: author sections missing: {', '.join(missing)} — the draft shows a placeholder for each.",
+              file=sys.stderr)
 
     xlsx = out / f"discovery-{root.name}.xlsx"
     if Workbook:
