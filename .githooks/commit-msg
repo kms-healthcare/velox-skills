@@ -1,0 +1,9 @@
+#!/bin/sh
+# Evidence standard: trailers on every commit. Installed by `pnpm install` (the prepare script)
+# or `sh scripts/evidence/install-hooks.sh`. Without node the hook warns and lets the commit
+# through: CI ("Evidence check") is the floor, this is only the courtesy.
+if ! command -v node >/dev/null 2>&1; then
+  echo "evidence hook: node not found, skipping the local trailer check (CI will still check)" >&2
+  exit 0
+fi
+exec node "$(git rev-parse --show-toplevel)/scripts/evidence/commit-msg.mjs" "$1"

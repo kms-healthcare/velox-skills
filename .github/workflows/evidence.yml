@@ -1,0 +1,38 @@
+name: Evidence
+
+# The evidence standard (docs/engineering/evidence-standard.md): commit trailers, PR sections,
+# reviews that say something. Re-runs when a review lands, because "approval with no comment"
+# only exists after the review does. The check runs from the PR's own checkout; changes to
+# .github/ and scripts/evidence/ are therefore review-sensitive.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Evidence check
+    # Own runner variable on purpose: the repo's single self-hosted CI runner is held up to 25 min per CI run, and a
+    # 10-second check (re-run on every review) must not queue behind it.
+    runs-on: ${{ vars.EVIDENCE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Judge the PR
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        # Set EVIDENCE_REPORT_ONLY=true in repo variables to downgrade to warnings.
+        run: node scripts/evidence/check.mjs ${{ vars.EVIDENCE_REPORT_ONLY == 'true' && '--report-only' || '' }}
