@@ -1,0 +1,69 @@
+name: Evidence record
+
+# When a PR merges, copy its evidence (body, commits and their AI trailers, reviews with their
+# text, checks at the head) to the `evidence-log` branch as one JSON file. GitHub keeps the live
+# PR, but branches get deleted, check logs expire and descriptions get edited; this does not.
+# Query: git clone --branch evidence-log <repo>; jq over records/**/*.json.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: evidence-record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.event.pull_request.merged == true
+    # Own runner variable on purpose: the repo's single self-hosted CI runner is held up to 25 min per CI run, and a
+    # 10-second check (re-run on every review) must not queue behind it.
+    runs-on: ${{ vars.EVIDENCE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the record
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/evidence/record.mjs --out "$RUNNER_TEMP/record.json"
+      - name: Commit it to evidence-log
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: |
+          set -euo pipefail
+          git config user.name 'evidence-log'
+          git config user.email 'evidence-log@users.noreply.github.com'
+          dir="records/${MERGED_AT:0:4}/${MERGED_AT:5:2}"
+          file="$dir/pr-$PR_NUMBER.json"
+          for attempt in 1 2 3 4 5; do
+            if git ls-remote --exit-code --heads origin evidence-log >/dev/null 2>&1; then
+              git fetch --depth=1 origin evidence-log
+              git checkout -B evidence-log FETCH_HEAD
+            else
+              git checkout --orphan evidence-log
+              git rm -rf --quiet . || true
+              printf '# Evidence log\n\nOne JSON file per merged PR, written by .github/workflows/evidence-record.yml.\nStandard: docs/engineering/evidence-standard.md on the default branch.\n' > README.md
+              git add README.md
+            fi
+            mkdir -p "$dir"
+            cp "$RUNNER_TEMP/record.json" "$file"
+            git add "$file"
+            git commit -m "evidence: PR #$PR_NUMBER" --quiet
+            if git push origin evidence-log; then exit 0; fi
+            echo "push raced with another merge (attempt $attempt); retrying"
+            sleep $((attempt * 3))
+          done
+          echo "could not write the evidence record" >&2
+          exit 1

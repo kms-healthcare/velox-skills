@@ -52,3 +52,15 @@ are about not harming a client while improving the pack. See `README.md` for wha
 - Bump `databricks-discovery/.claude-plugin/plugin.json` `version` with every change to a skill,
   and a skill's own `metadata.version` when its behaviour changes.
 - Skills are written in English; artifacts follow the user's working language.
+
+## Evidence (every commit and PR)
+
+Binding standard: `docs/engineering/evidence-standard.md`. For an AI agent working here:
+
+- End EVERY commit message with trailers in the last paragraph, with your own details, not a guess:
+  `AI-Assisted: yes`, `AI-Tool: <your tool, e.g. claude-code>`, `AI-Model: <your exact model id from your
+  environment, e.g. claude-sonnet-5-5>` — keep the `Co-Authored-By` line the tool adds in the same block.
+- Put a `Refs: <ticket>` in the PR description, fill the PR template's Summary, Evidence, AI involvement and
+  Drift sections with what you actually ran, and list every model used in `AI-Model`.
+- Add the `agent-authored` label to a PR you wrote. Never submit Approve on a PR; comment only.
+- The `Evidence check` CI job fails a PR that skips any of this.

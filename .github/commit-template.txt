@@ -1,0 +1,9 @@
+
+
+# Put these in the LAST paragraph (with any Co-Authored-By line). Delete what does not apply.
+# Refs: VEL-0000
+AI-Assisted: no
+# If an AI tool wrote or edited any of this, replace the line above with:
+# AI-Assisted: yes
+# AI-Tool: claude-code | cursor | codex | copilot | ...
+# AI-Model: <exact model id, e.g. claude-sonnet-5-5>
