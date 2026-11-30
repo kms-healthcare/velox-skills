@@ -4,6 +4,9 @@
   python3 build_deliverables.py <assessment/project dir> [--out-dir <dir>] [--include-unreviewed]
                                 [--author-sections <file.md>] [--no-docx]
 
+Exit 3 UNFINISHED (files written, no rationalization) · exit 4 FINAL REFUSED (an author section
+missing or still "Not agreed yet"; nothing written) · exit 2 the --author-sections file is not there.
+
 Reads   <project>/registers/*.jsonl (or, with --include-unreviewed, also runs/*/ *.jsonl — the
         DRAFT: title suffixed "— DRAFT, unreviewed", banner with the unreviewed count),
         <project>/intake.md, <project>/sufficiency.md
@@ -40,6 +43,7 @@ ALL_DISPOSITIONS = list(dict.fromkeys(d for words in LAYER_DISPOSITIONS.values()
 # Word budgets for the five hand-written sections. The registers cap excerpts and details; without
 # a cap here the prose grew to ~1,900 words and pushed the report past the twelve pages the skill
 # argues for. Over budget is a warning, not an error — the author decides.
+NOT_AGREED = "not agreed yet"
 AUTHOR_CAPS = {"decision": 400, "architecture": 500, "roadmap": 400, "drivers": 300, "risks": 400}
 
 
@@ -550,7 +554,7 @@ def build_md(regs, root, axis_c, suff_bad, author, built_with=None, intake="", n
     # detail, never a risk: critical/high and security findings stay whatever their disposition.
     fnd_all, fnd = fnd, [f for f in fnd if f.get("migration_disposition") != "none"
                          or f.get("severity") in ("critical", "high") or f.get("category") == "security"]
-    A = lambda k: author.get(k, f"_Author section `{k}` not provided — pass --author-sections._\n")
+    A = lambda k: author.get(k, "").strip() and author[k] or f"_Author section `{k}` not provided — pass --author-sections._\n"
     labels = {r.get("object_id"): r.get("name") for r in rat}
     labels.update({i.get("id"): i.get("name") for i in inv if i.get("name")})
     label_of = lambda rid: labels.get(rid) or rid                     # a framework's runner, by id
@@ -897,22 +901,35 @@ def main():
     a = ap.parse_args()
     root = Path(a.project_dir).resolve()
     out = Path(a.out_dir).resolve() if a.out_dir else root.parent
-    out.mkdir(parents=True, exist_ok=True)
 
     regs = load_registers(root, a.include_unreviewed)
     draft = sum(1 for recs in regs.values() for r in recs if r.get("status") == "extracted") if a.include_unreviewed else None
     intake = md_text(root / "intake.md")
     axis_c = "\n".join(l for l in intake.splitlines() if l.strip().startswith(">"))
     suff_bad = evidence_gaps(md_text(root / "sufficiency.md"))
+    if a.author_sections and not Path(a.author_sections).is_file():
+        print(f"author sections file not found: {a.author_sections}", file=sys.stderr)
+        sys.exit(2)
     author = parse_author_sections(Path(a.author_sections)) if a.author_sections else {}
     # The five sections are the report's target design; a migration's reader decides on them. The
     # FINAL build refuses to ship without them and writes nothing; the DRAFT keeps the placeholder
     # and says which are missing (VEL-1834: two runs shipped "Author section not provided").
     missing = [k for k in AUTHOR_CAPS if not author.get(k, "").strip()]
-    if missing and draft is None:
-        print(f"FINAL REFUSED: author sections missing: {', '.join(missing)} — write them in "
-              "author-sections.md (§6) and pass --author-sections; nothing was written.", file=sys.stderr)
+    # A draft section whose input is not agreed opens with "Not agreed yet" (discovery-intake); the
+    # final replaces it with the agreed text, so one still open is as missing as an absent one.
+    pending = [k for k in AUTHOR_CAPS if author.get(k, "").strip().lower().startswith(NOT_AGREED)]
+    if (missing or pending) and draft is None:
+        found = [l.strip() for l in md_text(Path(a.author_sections)).splitlines()   # headings the parser did not take
+                 if l.startswith("## ") and l.strip()[3:].strip().lower() not in AUTHOR_CAPS] if a.author_sections else []
+        print("FINAL REFUSED: " + "; ".join(filter(None, [
+                  f"author sections missing: {', '.join(missing)}" if missing else "",
+                  f"still 'Not agreed yet': {', '.join(pending)}" if pending else ""]))
+              + (f" (headings not recognised: {', '.join(found)}; expected exactly ## decision, ## architecture, "
+                 "## roadmap, ## drivers, ## risks)" if missing and found else "")
+              + " — write them in author-sections.md (§6) and pass --author-sections; nothing was written.",
+              file=sys.stderr)
         sys.exit(4)
+    out.mkdir(parents=True, exist_ok=True)
     if missing:
         print(f"warning: author sections missing: {', '.join(missing)} — the draft shows a placeholder for each.",
               file=sys.stderr)

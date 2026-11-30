@@ -192,7 +192,8 @@ One flow, every run:
    `review.md` to accept or reject first, in Velox (the Assess step; the Discovery section in a chat), and the
    sentence that closes the loop — *say "regenerate" (or "build the final report") when done*.
 3. **Final.** On that message, check that `author-sections.md` holds all five sections with text
-   under each — the generator refuses a final build without them ("FINAL REFUSED: author sections
+   under each, none still opening with "Not agreed yet" (settle it from the review, or keep the
+   report a draft) — the generator refuses a final build without them ("FINAL REFUSED: author sections
    missing: …", nothing written) — then run it again WITHOUT `--include-unreviewed`, from
    `registers/` only, and say what changed: records in (reviewed / confirmed) vs out (rejected,
    still `extracted`), questions answered. The final carries no banner; that is how a reader tells
@@ -216,6 +217,9 @@ python3 "<directory>/scripts/build_deliverables.py" assessment/<project> --inclu
 Exit 3 (`UNFINISHED`) means the inventory has objects and `rationalization.jsonl` is empty: the
 files were written, but the run is not done. Write the rationalization (§1, one record per
 object), then run the same command again. Never report a run as done on exit 3.
+Exit 4 (`FINAL REFUSED`) is the final build only: an author section is missing, empty, or still
+opens with "Not agreed yet" — nothing was written. Write or settle the sections it names, then build
+again.
 
 The deliverables carry the KMS look (`scripts/theme.py`: Poppins, Electric Blue headers, zebra
 rows, severity / status / disposition chips in the brand palette, a cover block on *Summary*;

@@ -335,4 +335,34 @@ with tempfile.TemporaryDirectory() as d:
                         str(root.parent / "out-blank"), "--no-docx", "--author-sections", str(blank)],
                        capture_output=True, text=True)
     assert r.returncode != 0 and "roadmap" in r.stderr, (r.returncode, r.stderr)
+    assert not (root.parent / "out-blank").exists(), "a refused final creates no output folder"
+    # ...and the draft shows the placeholder for it, as the warning says.
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-blank-draft"), "--no-docx", "--include-unreviewed",
+                        "--author-sections", str(blank)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "Author section `roadmap` not provided" in (root.parent / "out-blank-draft" / "assessment-report.md").read_text()
+
+    # A section still "Not agreed yet" is a draft's, never a final's.
+    open_one = root / "open.md"
+    open_one.write_text("".join(f"## {k}\n\n" + ("Not agreed yet: waves depend on OQ-3 (CFO).\n\n" if k == "roadmap"
+                                                 else f"The {k}.\n\n") for k in SECTIONS))
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-open"), "--no-docx", "--author-sections", str(open_one)],
+                       capture_output=True, text=True)
+    assert r.returncode == 4 and "still 'Not agreed yet': roadmap" in r.stderr, (r.returncode, r.stderr)
+
+    # A heading spelled differently is named, so the author sees why it does not count.
+    odd = root / "odd.md"
+    odd.write_text("## Decision — migrate in 3 waves\n\nx\n\n" + "".join(f"## {k}\n\nThe {k}.\n\n" for k in SECTIONS[1:]))
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-odd"), "--no-docx", "--author-sections", str(odd)],
+                       capture_output=True, text=True)
+    assert r.returncode == 4 and "## Decision — migrate in 3 waves" in r.stderr, r.stderr
+
+    # A wrong path is said as one, not as five missing sections.
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-typo"), "--no-docx", "--author-sections", str(root / "author_sections.md")],
+                       capture_output=True, text=True)
+    assert r.returncode == 2 and "author sections file not found" in r.stderr, r.stderr
 print("test_build author sections: ok")

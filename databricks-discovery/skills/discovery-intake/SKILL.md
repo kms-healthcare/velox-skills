@@ -252,8 +252,9 @@ After each return, update `sufficiency.md` and the question list. Discovery is a
 **Every run ends with the DRAFT, gate passed or not.** Write `assessment/<project>/author-sections.md`
 with all five sections — `## decision` first (the sentence from Axis C and what the evidence lets
 you recommend so far), then `## architecture`, `## roadmap`, `## drivers` and `## risks`
-(`assessment-synthesis` §2–§5). A section whose input is not agreed yet still gets written: it says
-so in one sentence and names what it needs (the question, the person). Then build the report with `assessment-synthesis`'s generator and
+(`assessment-synthesis` §2–§5). A section whose input is not agreed yet still gets written: it opens
+with "Not agreed yet:" and names what it needs (the question, the person) — the final build
+refuses a section that still opens that way. Then build the report with `assessment-synthesis`'s generator and
 `--include-unreviewed`. A gate that has not passed is what the decision section says is still
 missing; it is never a reason to skip the draft. Measured 2026-11-12: a run that read the gate as
 "not yet" wrote no author sections, so the Velox Assess step's summary — which reads `## decision`

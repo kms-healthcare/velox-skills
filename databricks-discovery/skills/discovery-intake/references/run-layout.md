@@ -230,5 +230,5 @@ unreproduced and why** · **deliberately not concluded** · how to merge.
 **`assessment/<project>/author-sections.md`** (input to the generator; one per project, so the final
 "regenerate" and the next run find the same file — measured 2026-10-09: three runs put it in three
 places, and a generator that cannot find it fills each section with "not provided" and still
-builds) — five headings, prose only:
+builds; now only the DRAFT does — the final refuses, exit 4) — five headings, prose only:
 `## decision` · `## architecture` · `## roadmap` · `## drivers` · `## risks`.
