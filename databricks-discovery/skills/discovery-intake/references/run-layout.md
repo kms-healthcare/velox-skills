@@ -177,6 +177,7 @@ Say `medium` when one source supports it, `low` when it is inferred.
 // rationalization.jsonl   disposition — data: migrate|modernize|retire|defer ; workloads: convert|rewrite|retire|keep ; consumers: repoint|replace|retire ; a `model` is always defer (the ML team moves it) ; set by assessment-synthesis, changed by the reviewer on the Scope step
 // a flow's row carries runner ; a framework's rows (flows, runner, dispatchers) are written by expand_flows.py decide
 // status ∈ extracted|reviewed|rejected — the reviewer may change `disposition` when marking reviewed
+// notes = the one-line reason for the disposition; a row an accepted scope requirement or an answered question drove cites its id in evidence (assessment-synthesis §1)
 // target_component = what it becomes on the target (placeholders until agreed) — the report's component mapping
 {"object_id":"obj-0087","kind":"table","name":"MP_DWH.dbo.STG_POS_TXN","disposition":"migrate","wave":1,"target_component":"<catalog>.bronze.pos_txn (Lakeflow Connect)",
  "criteria":{"used":true,"usage_window_days":396,"covers_month_end":true,"complexity":null,"complexity_source":null,

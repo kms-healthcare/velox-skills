@@ -3,7 +3,7 @@ name: assessment-synthesis
 description: "Turn completed discovery registers - requirements, business rules, inventory with usage, dependencies, findings, open questions - into decisions: a rationalization matrix (migrate / modernize / retire / defer per data object, convert / rewrite / keep / retire per workload, a metadata-driven framework's flows decided per runner), estimate drivers, target-architecture outline, risks, and the client deliverables generated from those registers (Excel workbook, assessment report in Markdown and .docx) with an evidence-sufficiency appendix. Use when asked to write the assessment report, decide what to migrate and what to retire, estimate the migration, or build the roadmap. The registers must already exist - this skill does not extract requirements or read code."
 compatibility: "Python 3.9+ for scripts/build_deliverables.py; openpyxl for the .xlsx (without it only the workbook is skipped); pandoc optional for .docx."
 metadata:
-  version: "0.6.0"
+  version: "0.6.1"
   parent: discovery-intake
 ---
 
@@ -35,12 +35,33 @@ executive summary names the decision that cannot yet be made and the cost of wai
 
 ## 1. Rationalization matrix → `rationalization.jsonl`
 
+**What the client already decided comes first.** Before proposing a single row, read the
+project's `registers/requirements.jsonl` — the `reviewed`/`confirmed` records of `type: scope` — and
+`registers/open_questions.jsonl` — the `answered` ones and their `answer`. They overrule every
+default below: a component an accepted scope requirement retires or rebuilds is not `migrate` /
+`convert` / `repoint`; tables an answer keeps in the source for this wave are not `migrate`
+(`defer`, with the answer as the reason). A row such a record drives cites it — its id as
+`source_id` in `evidence`, locator `registers/requirements.jsonl` or `registers/open_questions.jsonl`
+— and every row carries a one-line reason in `notes`, whatever drove it.
+
 | Disposition | Criteria — all with evidence | Typical share |
 |---|---|---|
 | **retire** | no readers in a usage window ≥ 90 days incl. month-end and quarter-end; on no scheduled path; no consumer claims it; **an owner has agreed or been asked** | 20–40% of a 10-year DW |
 | **migrate** | used; low/medium complexity; rules `VERIFIED` or low-impact `CODE-ONLY`; no critical-path finding | the bulk |
 | **modernize** | on the critical path with a structural finding (serial chain, full rebuild, cursor); or logic that belongs in Silver / metric views rather than N copies | 10–20%, most of the value |
 | **defer** | blocked on a `CONFLICT`; owned by a system being replaced; outside the decision's scope | whatever is honest |
+
+Workloads and consumers, each with evidence:
+
+| Layer | Disposition | Criteria |
+|---|---|---|
+| workload | **convert** | its code carries over translated, logic intact — a procedure, a notebook, a script |
+| workload | **rewrite** | nothing to translate — an orchestration step, a Copy, SSIS — rebuilt natively (Jobs, Lakeflow) |
+| workload | **keep** | stays where it runs and lands where Databricks reads it — a scope requirement or an answer says so |
+| workload | **retire** | an accepted scope requirement retires it, or it is on no scheduled path and nothing calls it |
+| consumer | **repoint** | reads the same data, now from Databricks — a report, an export, a feed |
+| consumer | **replace** | a scope requirement rebuilds it — an app or an API on the target |
+| consumer | **retire** | nothing will read it, and an owner agreed or was asked |
 
 No `retire` without usage evidence — missing log → `defer` + question, and the report says how much
 scope is undecided because of it. Objects with `CONFLICT` rules cannot be `migrate`: migrating a
