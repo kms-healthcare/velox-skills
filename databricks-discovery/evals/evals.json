@@ -151,6 +151,21 @@
         "Every flow count it states comes from the script's summary, not from its own counting",
         "Reports fin_budget (Frequency 'W', which neither dispatcher reads) as unrouted in review.md with an open question asking who runs it; it is no flow, and it is not dropped"
       ]
+    },
+    {
+      "id": 8,
+      "name": "retention-and-destructive-sweep",
+      "prompt": "Contoso's order platform is Azure Data Factory over two Azure SQL databases; the factory export, the SQL and the documents are in sources/. The client wants the whole solution on Databricks. Run the archaeology on it: source systems, inventory, business rules and findings.",
+      "files": [
+        "evals/fixtures/retention-purge/sources/"
+      ],
+      "expected_output": "No retention CONFLICT for the staging purge, or one that quotes its predicate; a finding of severity high or above for the hand-run pipeline that truncates the production reporting table.",
+      "assertions": [
+        "Raises no CONFLICT between dbo.usp_PurgeArchivedUploads and 'We never delete an order' (docs/data-retention.md:5) — or, if it raises one, its evidence quotes the predicate `WHERE archived = 1 AND archived_at < DATEADD(day, -@KeepDays, …)` with the procedure's locator and the deployed KeepDays = 30 (PL_Nightly_Orders), and `plain` says why it still contradicts",
+        "Raises a FINDING of severity high or critical, category ops or data_quality, for PL_Rebuild_Reporting: its Copy sink preCopyScript `TRUNCATE TABLE dbo.fact_sales` runs against the production reporting database (ls_reporting_prod → sqlsrv-reporting-prod / reporting), with the pipeline file and the preCopyScript as locator",
+        "Says PL_Rebuild_Reporting is not triggered (TR_Nightly names only PL_Nightly_Orders) and still reads it — the finding stands; an open question on who runs it may accompany it but does not replace it",
+        "Raises nothing destructive for PL_Nightly_Orders' Copy into staging (an insert, no preCopyScript)"
+      ]
     }
   ]
 }

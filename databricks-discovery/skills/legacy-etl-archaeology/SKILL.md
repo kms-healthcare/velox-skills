@@ -3,7 +3,7 @@ name: legacy-etl-archaeology
 description: "Recover business rules, dependencies, and inventory from legacy data code before migrating it to Databricks - DW/ETL (T-SQL, PL/SQL and Teradata procedures, views, SSIS, Informatica, DataStage, Synapse pipelines and notebooks, scheduler jobs, report logic), application code (services, pipelines, message buses, APIs, dashboards) and Azure ML workspaces (pipelines, models, endpoints), and metadata-driven frameworks (one generic runner, one flow per configuration entry). Produces a business-rule register with VERIFIED / CONFLICT / CODE-ONLY / DOC-ONLY / CONFIG-ONLY / DEAD / UNRESOLVED statuses, a dependency graph, and inventory with real usage, all with code locators. Use when the user has legacy code and asks what these stored procedures do, which rules are missing from the spec, which tables are orphan, or how to prepare for Lakebridge. Does not convert code and does not replace Lakebridge Analyzer."
 compatibility: "Runs outside Databricks. Filesystem; Python 3.9+ for scripts/orchestration_steps.py and scripts/expand_flows.py (stdlib). Lakebridge Analyzer needs the Databricks CLI with a signed-in workspace."
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
   parent: discovery-intake
 ---
 
@@ -131,6 +131,13 @@ staging data before downstream reads it.
 | `DEAD` | unreachable — never scheduled, called, or read | confirm with usage log, exclude |
 | `UNRESOLVED` | needs a human who knows the business | blocked; track the owner |
 
+**Read what a delete removes before calling it a retention `CONFLICT`.** A document that says
+data is kept ("we never delete", "kept seven years") conflicts only with a delete of THAT data.
+Before you write the `CONFLICT`, quote the predicate in its evidence, with a locator: the
+`WHERE`, the `preCopyScript`, the retention parameter and its deployed value (step 4). A delete
+limited to rows the document does not cover — archived staging batches, expired temp rows — is no
+conflict; when it still contradicts, `plain` says why.
+
 **4. Configuration data.** For every `config_driven` rule obtain the (masked) table content, record
 effective values with a locator, and note who can change them. Check whether the code actually
 *reads* the config it appears to be governed by. **A variable or setting resolves to its deployed
@@ -161,7 +168,12 @@ that carries risk is a finding:** for every external endpoint (queue, topic, SFT
 storage) compare its resolved target per environment (step 4); a non-production environment on
 the production resource with a state-changing use — a consumer that commits or acks, an SFTP move
 or delete, a POST — is a finding even when guarded today; a read-only one is a fact
-(`app-estate-guide.md` §5). A finding's `impact` says what it changes in the decision this report serves (`intake.md` Axis C) —
+(`app-estate-guide.md` §5). **Sweep for destructive statements, scheduled or not:** read every
+pipeline, procedure, notebook and script for `TRUNCATE`, `DELETE`, `DROP`, a `MERGE` that deletes,
+an overwrite write mode and a Copy sink's `preCopyScript`. One that reaches a production target is
+a finding of severity high or above (`category` ops or data_quality), naming the statement, the
+target and what runs it — a trigger, a caller, or nothing (run by hand); it stays a finding when
+guarded. A pipeline nothing triggers is read like the rest, not only asked about. A finding's `impact` says what it changes in the decision this report serves (`intake.md` Axis C) —
 in a migration a wave, a disposition, a test, a prerequisite; in a cost review a backlog item or
 its order; one that changes nothing is still recorded (the register and the workbook
 keep it) and `assessment-synthesis` marks it `none`, out of the report. Record every rule: the

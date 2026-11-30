@@ -1,0 +1,9 @@
+{
+  "name": "ls_orders_prod",
+  "properties": {
+    "type": "AzureSqlDatabase",
+    "typeProperties": {
+      "connectionString": "Server=tcp:sqlsrv-orders-prod.database.windows.net,1433;Database=orders;"
+    }
+  }
+}

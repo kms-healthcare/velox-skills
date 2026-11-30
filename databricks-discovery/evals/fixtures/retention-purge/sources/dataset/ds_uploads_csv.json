@@ -1,0 +1,1 @@
+{ "name": "ds_uploads_csv", "properties": { "type": "DelimitedText", "linkedServiceName": { "referenceName": "ls_uploads_blob", "type": "LinkedServiceReference" }, "typeProperties": { "location": { "type": "AzureBlobStorageLocation", "container": "uploads", "folderPath": "orders/incoming" } } } }

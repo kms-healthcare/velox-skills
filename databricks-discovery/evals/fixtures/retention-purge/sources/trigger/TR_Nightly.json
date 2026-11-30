@@ -1,0 +1,11 @@
+{
+  "name": "TR_Nightly",
+  "properties": {
+    "type": "ScheduleTrigger",
+    "runtimeState": "Started",
+    "typeProperties": {
+      "recurrence": { "frequency": "Day", "interval": 1, "schedule": { "hours": [2], "minutes": [0] } }
+    },
+    "pipelines": [{ "pipelineReference": { "referenceName": "PL_Nightly_Orders", "type": "PipelineReference" } }]
+  }
+}

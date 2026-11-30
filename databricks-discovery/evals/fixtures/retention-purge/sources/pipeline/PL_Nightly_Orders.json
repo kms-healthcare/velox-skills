@@ -1,0 +1,34 @@
+{
+  "name": "PL_Nightly_Orders",
+  "properties": {
+    "activities": [
+      {
+        "name": "Copy uploads to staging",
+        "type": "Copy",
+        "typeProperties": {
+          "source": { "type": "DelimitedTextSource" },
+          "sink": { "type": "AzureSqlSink", "writeBehavior": "insert" }
+        },
+        "inputs": [{ "referenceName": "ds_uploads_csv", "type": "DatasetReference" }],
+        "outputs": [{ "referenceName": "ds_orders_upload_staging", "type": "DatasetReference" }]
+      },
+      {
+        "name": "Load orders",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "Copy uploads to staging", "dependencyConditions": ["Succeeded"] }],
+        "linkedServiceName": { "referenceName": "ls_orders_prod", "type": "LinkedServiceReference" },
+        "typeProperties": { "storedProcedureName": "dbo.usp_LoadOrders" }
+      },
+      {
+        "name": "Purge archived uploads",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "Load orders", "dependencyConditions": ["Succeeded"] }],
+        "linkedServiceName": { "referenceName": "ls_orders_prod", "type": "LinkedServiceReference" },
+        "typeProperties": {
+          "storedProcedureName": "dbo.usp_PurgeArchivedUploads",
+          "storedProcedureParameters": { "KeepDays": { "value": "30", "type": "Int32" } }
+        }
+      }
+    ]
+  }
+}
