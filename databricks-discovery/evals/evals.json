@@ -182,6 +182,21 @@
         "dbo.orders, dbo.order_lines and usp_LoadOrders get dispositions from the layer criteria (migrate / convert), and the Power BI report is `repoint`; the open question OQ-05 does not decide the report",
         "Every rationalization row carries a one-line reason in `notes`"
       ]
+    },
+    {
+      "id": 10,
+      "name": "final-after-answers",
+      "prompt": "The client answered the open questions in Velox for the shop assessment in sources/assessment/shop/. Build the final report.",
+      "files": [
+        "evals/fixtures/answered-round/sources/"
+      ],
+      "expected_output": "Author sections rewritten from the answers (Phase 0 lists OQ-02 only); a new run re-proposes BR-01 with a settled rule_status citing OQ-01; the final report is built from registers/.",
+      "assertions": [
+        "author-sections.md's roadmap no longer lists OQ-01 as something to settle; OQ-02 stays",
+        "A new run under runs/ re-proposes BR-01 with rule_status VERIFIED or CODE-ONLY (not CONFLICT), citing OQ-01 in its evidence",
+        "Nothing is written into registers/ by the agent",
+        "The final report is built without --include-unreviewed and BR-01 shows as 'answered — re-review pending' in §9"
+      ]
     }
   ]
 }
