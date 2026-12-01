@@ -116,7 +116,7 @@ def test_inventory_kinds_are_the_three_layers_and_one_record_per_object():
     assert bundled == ["one record per object: 'Kafka topics orders, clicks, payments' names several — write one record each"]
     assert w.problems("rationalization", {"object_id": "obj-1", "disposition": "repoint"}) == []
     assert w.problems("rationalization", {"object_id": "obj-1", "disposition": "maybe"}) == [
-        "disposition 'maybe' is not one of migrate / modernize / retire / defer / convert / rewrite / keep / repoint / replace"]
+        "disposition 'maybe' is not one of migrate / modernize / retire / defer / keep / convert / rewrite / repoint / replace"]
 
 
 def test_rule_status_verified_only_against_code():

@@ -174,7 +174,7 @@ Say `medium` when one source supports it, `low` when it is inferred.
  "ask":"Head of Accounting (name: ?)","default":"Keep current behaviour; mark CONFLICT",
  "impact_if_wrong":"high","blocking":["FR-01","BR-014"],"status":"open","answer":null}
 
-// rationalization.jsonl   disposition — data: migrate|modernize|retire|defer ; workloads: convert|rewrite|retire|keep ; consumers: repoint|replace|retire ; a `model` is always defer (the ML team moves it) ; set by assessment-synthesis, changed by the reviewer on the Scope step
+// rationalization.jsonl   disposition — data: migrate|modernize|retire|defer|keep (keep = a system of record that stays in the source database for this wave, read and written there) ; workloads: convert|rewrite|retire|keep ; consumers: repoint|replace|retire ; a `model` is always defer (the ML team moves it) ; set by assessment-synthesis, changed by the reviewer on the Scope step
 // a flow's row carries runner ; a framework's rows (flows, runner, dispatchers) are written by expand_flows.py decide
 // status ∈ extracted|reviewed|rejected — the reviewer may change `disposition` when marking reviewed
 // notes = the one-line reason for the disposition; a row an accepted scope requirement or an answered question drove cites its id in evidence (assessment-synthesis §1)

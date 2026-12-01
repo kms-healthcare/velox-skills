@@ -3,7 +3,7 @@ name: assessment-synthesis
 description: "Turn completed discovery registers - requirements, business rules, inventory with usage, dependencies, findings, open questions - into decisions: a rationalization matrix (migrate / modernize / retire / defer per data object, convert / rewrite / keep / retire per workload, a metadata-driven framework's flows decided per runner), estimate drivers, target-architecture outline, risks, and the client deliverables generated from those registers (Excel workbook, assessment report in Markdown and .docx) with an evidence-sufficiency appendix. Use when asked to write the assessment report, decide what to migrate and what to retire, estimate the migration, or build the roadmap. The registers must already exist - this skill does not extract requirements or read code."
 compatibility: "Python 3.9+ for scripts/build_deliverables.py; openpyxl for the .xlsx (without it only the workbook is skipped); pandoc optional for .docx."
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
   parent: discovery-intake
 ---
 
@@ -50,6 +50,7 @@ default below: a component an accepted scope requirement retires or rebuilds is 
 | **migrate** | used; low/medium complexity; rules `VERIFIED` or low-impact `CODE-ONLY`; no critical-path finding | the bulk |
 | **modernize** | on the critical path with a structural finding (serial chain, full rebuild, cursor); or logic that belongs in Silver / metric views rather than N copies | 10–20%, most of the value |
 | **defer** | blocked on a `CONFLICT`; owned by a system being replaced; outside the decision's scope | whatever is honest |
+| **keep** | a system of record that stays in the source database for this wave — an answer or a scope requirement says so; migrated consumers read it, the app keeps reading and writing it there. Not `defer`: it is decided | what the decisions say |
 
 Workloads and consumers, each with evidence:
 

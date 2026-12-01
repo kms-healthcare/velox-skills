@@ -37,7 +37,7 @@ SEV = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 # The decisions a rationalization row can carry, per layer — keep in step with
 # discovery-intake/scripts/write_records.py DISPOSITIONS (test_build checks it). Knowing only the data
 # layer's words, the report counted every workload's convert / rewrite / keep as undecided.
-LAYER_DISPOSITIONS = {"data": ["migrate", "modernize", "retire", "defer"],
+LAYER_DISPOSITIONS = {"data": ["migrate", "modernize", "retire", "defer", "keep"],
                       "workloads": ["convert", "rewrite", "retire", "keep"],
                       "consumers": ["repoint", "replace", "retire"]}
 ALL_DISPOSITIONS = list(dict.fromkeys(d for words in LAYER_DISPOSITIONS.values() for d in words))
@@ -898,7 +898,7 @@ def build_md(regs, root, axis_c, suff_bad, author, built_with=None, intake="", n
         dec = sum(1 for r in rat if r.get("disposition") in ALL_DISPOSITIONS and r.get("disposition") != "defer")
         md += [f"**{dec} of {len(rat)} objects decided ({dec * 100 // max(len(rat), 1)}%). "
                f"{len(rat) - dec} undecided or deferred; {sum(1 for r in rat if r.get('blocking'))} blocked on an open question.** "
-               f"In scope: migrate + modernize; out: retire; deferred: not yet in or out. "
+               f"In scope: migrate + modernize; out: retire; kept: stays in the source this wave; deferred: not yet in or out. "
                f"Workloads: convert and rewrite in, keep stays where it runs, retire out.\n\n"]
         by = defaultdict(Counter)
         for r in rat:
