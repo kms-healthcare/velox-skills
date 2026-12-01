@@ -1,0 +1,65 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 27,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/27",
+  "title": "databricks-discovery 0.17.0: the report counts proposals changed since review (VEL-1836)",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "143e3b440912b8e098e55a4ead96352d5be2134d",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-01T03:13:30Z",
+  "merge_commit_sha": "bfc5fbad4bc0bc22ed6b75a1ba1a2c4936398023",
+  "created_at": "2026-11-30T08:56:52Z",
+  "labels": [],
+  "body": "## Why\n[VEL-1836](https://kmsic.atlassian.net/browse/VEL-1836), item 4 of the Addepto review: a later run proposed different dispositions for objects already decided; the report said \"0 records still extracted\" (53 such proposals sat in `runs/`), and the component mapping silently lost the orchestration and app layer.\n\n**Stacked on VEL-1835's PR** (base `fix/vel-1835-refresh-after-answers`); retarget when it merges.\n\n## Change\n- `build_deliverables.py`: `canonical_json` / `record_hash` reproduce the desktop's `canonicalJson` / `recordHash` (`discovery-records.ts`) byte for byte — keys sorted at every level, no spaces, numbers as `JSON.stringify` writes them (`0.00005`, `1e-7`, `1e+21`, ints past 2^53 rounded), a lone surrogate escaped. Records are loaded as the desktop loads them: runs in run order (run-10 after run-9), Scope's own `scope/findings.jsonl` over the runs' findings, credential-bearing records left out (its `holdsCredential`, ported). Pending = the latest run copy with no register copy (whatever its status), or whose hash differs from the decision's `reviewed_hash` → \"changed since review\", named in a note at the top of §9 (worded for draft vs final), and counted in the appendix as \"Proposals awaiting review\".\n- The draft's own run merge now uses the same run order (it took run-9 over run-10).\n- §10: rows with no `target_component` are counted by kind (\"No target component yet: procedure 1, report 1\") instead of vanishing.\n- §9 already counts workload and consumer words (`LAYER_DISPOSITIONS`, VEL-1723) — the test now pins it.\n- `assessment-synthesis` 0.9.0, pack 0.17.0.\n\n## Verified\n- `test_build.py`: two hashes computed by the desktop's own `recordHash` match byte for byte — one with Vietnamese text, `1.0` and nested keys, one with `0.00005`, `1e-7`, `1e21`, `12345678901234567890`, `-0.0` and a lone surrogate; a credential-bearing run copy is no proposal; Scope's finding copy wins; `kind: null` does not crash §10; the draft takes run-10 over run-9; decided + identical run copy → 0; decided + changed copy in the later run (`run-10` vs `run-9`) → \"Changed since review: 1\", named; convert/repoint appear in §9; the §10 line. With the hash comparison disabled, the changed-proposal test goes red; five targeted mutations (Python number formatting, no credential filter, no Scope findings, `kind` default, lexical run order) each turn it red.\n- Known gap: run folders outside the `<date>_run-NN` shape are ordered by code point where the desktop uses `localeCompare` (marked in the code).\n- All script suites green.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "08ccf402a3ce483e9af7fa1f7c26dfed13c52422364aeb9c1fb5039cb7dca149",
+  "sections": {
+    "why": "[VEL-1836](https://kmsic.atlassian.net/browse/VEL-1836), item 4 of the Addepto review: a later run proposed different dispositions for objects already decided; the report said \"0 records still extracted\" (53 such proposals sat in `runs/`), and the component mapping silently lost the orchestration and app layer.\n\n**Stacked on VEL-1835's PR** (base `fix/vel-1835-refresh-after-answers`); retarget when it merges.",
+    "change": "- `build_deliverables.py`: `canonical_json` / `record_hash` reproduce the desktop's `canonicalJson` / `recordHash` (`discovery-records.ts`) byte for byte — keys sorted at every level, no spaces, numbers as `JSON.stringify` writes them (`0.00005`, `1e-7`, `1e+21`, ints past 2^53 rounded), a lone surrogate escaped. Records are loaded as the desktop loads them: runs in run order (run-10 after run-9), Scope's own `scope/findings.jsonl` over the runs' findings, credential-bearing records left out (its `holdsCredential`, ported). Pending = the latest run copy with no register copy (whatever its status), or whose hash differs from the decision's `reviewed_hash` → \"changed since review\", named in a note at the top of §9 (worded for draft vs final), and counted in the appendix as \"Proposals awaiting review\".\n- The draft's own run merge now uses the same run order (it took run-9 over run-10).\n- §10: rows with no `target_component` are counted by kind (\"No target component yet: procedure 1, report 1\") instead of vanishing.\n- §9 already counts workload and consumer words (`LAYER_DISPOSITIONS`, VEL-1723) — the test now pins it.\n- `assessment-synthesis` 0.9.0, pack 0.17.0.",
+    "verified": "- `test_build.py`: two hashes computed by the desktop's own `recordHash` match byte for byte — one with Vietnamese text, `1.0` and nested keys, one with `0.00005`, `1e-7`, `1e21`, `12345678901234567890`, `-0.0` and a lone surrogate; a credential-bearing run copy is no proposal; Scope's finding copy wins; `kind: null` does not crash §10; the draft takes run-10 over run-9; decided + identical run copy → 0; decided + changed copy in the later run (`run-10` vs `run-9`) → \"Changed since review: 1\", named; convert/repoint appear in §9; the §10 line. With the hash comparison disabled, the changed-proposal test goes red; five targeted mutations (Python number formatting, no credential filter, no Scope findings, `kind` default, lexical run order) each turn it red.\n- Known gap: run folders outside the `<date>_run-NN` shape are ordered by code point where the desktop uses `localeCompare` (marked in the code).\n- All script suites green.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "exempt-legacy",
+    "violations": [],
+    "notes": [
+      "opened 2026-11-30T08:56:52Z, before the standard took effect (2026-11-30T17:00:00Z)"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "143e3b440912b8e098e55a4ead96352d5be2134d",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.17.0: the report counts proposals changed since review, by the desktop's hash, and names unmapped layers (VEL-1836)",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566935959/job/142368149829"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566879986/job/142367954154"
+    }
+  ],
+  "recorded_at": "2026-12-01T03:13:43.595Z"
+}
