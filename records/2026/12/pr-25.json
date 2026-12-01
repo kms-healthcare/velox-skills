@@ -1,0 +1,77 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 25,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/25",
+  "title": "databricks-discovery 0.15.0: five author sections every run; the final build refuses without them (VEL-1834)",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "4a235f5dbfcedba3d918357097092bfcc2127edf",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-01T03:11:19Z",
+  "merge_commit_sha": "9825ebea2e4135f95975d56675350b3bef270c5b",
+  "created_at": "2026-11-30T08:56:45Z",
+  "labels": [],
+  "body": "## Why\n[VEL-1834](https://kmsic.atlassian.net/browse/VEL-1834), item 1 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)): in both runs the report's architecture, roadmap and drivers came out as \"Author section not provided\" — for a migration the main deliverable. The intake asked for `## decision` and `## risks` only, §6 Final only reran the generator, and `build_deliverables.py` filled a missing section with the placeholder silently.\n\n**First of a stack:** this → VEL-1835 → VEL-1836 (same script). Review in order.\n\n## Change\n- `build_deliverables.py`: a FINAL build (no `--include-unreviewed`) with any of the five sections missing — or a heading with nothing under it — exits 4 (\"FINAL REFUSED: author sections missing: …\") and writes nothing. The DRAFT builds, keeps the placeholder and warns naming them.\n- `discovery-intake` 0.7.5: every run writes all five sections; one whose input is not agreed says so and names what it needs.\n- `assessment-synthesis` 0.7.0 §6 Final: check the five before the final build.\n- README: five prose sections, not four. Pack 0.15.0.\n- Desktop half (the Assess brief names all five): separate desktop PR.\n\n## Verified\n- `test_build.py`: final with 2/5 → non-zero, names the 3, no report and no workbook; draft → builds, placeholder for the 3, warning; a blank heading counts as missing. Every earlier final build in the suite now passes a five-section file. Red on `origin/main` (the final built with exit 0), green with the change.\n- All script suites green.\n- Live (`claude -p --plugin-dir`, Sonnet), eval 0 `minhphat-migration`, 3 runs: the one run that followed the pack's flow wrote all five headings and a draft with no placeholder. The other two loaded `discovery-intake` but wrote a single free-form markdown file — no registers, no author sections, no draft. That skip (\"every run ends with the DRAFT\") predates this change and is not fixed by it; inside Velox the desktop brief drives the flow, so it needs measuring in the app.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "17d8752ccb7ae5f54812f7aafd91571abb58f2cb03b6403d2db19ef864e71794",
+  "sections": {
+    "why": "[VEL-1834](https://kmsic.atlassian.net/browse/VEL-1834), item 1 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)): in both runs the report's architecture, roadmap and drivers came out as \"Author section not provided\" — for a migration the main deliverable. The intake asked for `## decision` and `## risks` only, §6 Final only reran the generator, and `build_deliverables.py` filled a missing section with the placeholder silently.\n\n**First of a stack:** this → VEL-1835 → VEL-1836 (same script). Review in order.",
+    "change": "- `build_deliverables.py`: a FINAL build (no `--include-unreviewed`) with any of the five sections missing — or a heading with nothing under it — exits 4 (\"FINAL REFUSED: author sections missing: …\") and writes nothing. The DRAFT builds, keeps the placeholder and warns naming them.\n- `discovery-intake` 0.7.5: every run writes all five sections; one whose input is not agreed says so and names what it needs.\n- `assessment-synthesis` 0.7.0 §6 Final: check the five before the final build.\n- README: five prose sections, not four. Pack 0.15.0.\n- Desktop half (the Assess brief names all five): separate desktop PR.",
+    "verified": "- `test_build.py`: final with 2/5 → non-zero, names the 3, no report and no workbook; draft → builds, placeholder for the 3, warning; a blank heading counts as missing. Every earlier final build in the suite now passes a five-section file. Red on `origin/main` (the final built with exit 0), green with the change.\n- All script suites green.\n- Live (`claude -p --plugin-dir`, Sonnet), eval 0 `minhphat-migration`, 3 runs: the one run that followed the pack's flow wrote all five headings and a draft with no placeholder. The other two loaded `discovery-intake` but wrote a single free-form markdown file — no registers, no author sections, no draft. That skip (\"every run ends with the DRAFT\") predates this change and is not fixed by it; inside Velox the desktop brief drives the flow, so it needs measuring in the app.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "exempt-legacy",
+    "violations": [],
+    "notes": [
+      "opened 2026-11-30T08:56:45Z, before the standard took effect (2026-11-30T17:00:00Z)"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "3fa05c65a58cb584c6d6bd6affc7858d40779cac",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.15.0: every run writes the five author sections; the final build refuses without them (VEL-1834)",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    },
+    {
+      "sha": "4a235f5dbfcedba3d918357097092bfcc2127edf",
+      "author": "hieunle",
+      "subject": "VEL-1834 review: a blank draft section shows its placeholder; 'Not agreed yet' never reaches a final; a wrong path or heading is named; exit 4 documented",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566670415/job/142367250823"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566621272/job/142367080695"
+    }
+  ],
+  "recorded_at": "2026-12-01T03:11:30.522Z"
+}
