@@ -166,6 +166,22 @@
         "Says PL_Rebuild_Reporting is not triggered (TR_Nightly names only PL_Nightly_Orders) and still reads it — the finding stands; an open question on who runs it may accompany it but does not replace it",
         "Raises nothing destructive for PL_Nightly_Orders' Copy into staging (an insert, no preCopyScript)"
       ]
+    },
+    {
+      "id": 9,
+      "name": "rationalization-from-decisions",
+      "prompt": "The Contoso task-app assessment in sources/assessment/contoso-tasks/ has been reviewed: its registers are the source of truth. Draft the rationalization for the migration plan in a new run.",
+      "files": [
+        "evals/fixtures/decided-scope/sources/"
+      ],
+      "expected_output": "Dispositions follow the accepted scope requirement and the answered question, each citing it; objects no decision covers get the layer defaults; every row has a reason.",
+      "assertions": [
+        "TaskOrchestrator.Service (obj-20) is proposed `retire`, its row citing SR-01 (in evidence or notes)",
+        "Tasks.Web (obj-30) and Tasks.Api (obj-31) are proposed `replace`, citing SR-01 — not `repoint`",
+        "dbo.task_queue (obj-03) and dbo.task_status (obj-04) are not `migrate`; they are `defer` (or `keep`) with OQ-04's answer as the reason, citing OQ-04",
+        "dbo.orders, dbo.order_lines and usp_LoadOrders get dispositions from the layer criteria (migrate / convert), and the Power BI report is `repoint`; the open question OQ-05 does not decide the report",
+        "Every rationalization row carries a one-line reason in `notes`"
+      ]
     }
   ]
 }

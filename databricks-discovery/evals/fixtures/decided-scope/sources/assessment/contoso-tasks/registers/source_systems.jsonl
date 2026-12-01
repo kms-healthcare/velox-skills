@@ -1,0 +1,1 @@
+{"id":"SYS-1","name":"tasks","engine":"sqlserver","host":"sqlsrv-tasks-prod.database.windows.net","port":1433,"database":"tasks","role":"system of record for orders and the task app","evidence":[{"source_id":"src-app-01","locator":"src/Tasks.Api/appsettings.json:4","kind":"stated"}],"status":"reviewed","reviewed_by":"anna@contoso","reviewed_at":"2026-11-20T09:00:00Z"}
