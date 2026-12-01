@@ -366,3 +366,51 @@ with tempfile.TemporaryDirectory() as d:
                        capture_output=True, text=True)
     assert r.returncode == 2 and "author sections file not found" in r.stderr, r.stderr
 print("test_build author sections: ok")
+
+# After the question round (VEL-1835): a CONFLICT every question of which is answered is no longer an
+# open risk but a re-review pending; and a final built from sections older than the latest answer warns.
+with tempfile.TemporaryDirectory() as d:
+    root = project(Path(d))
+    reg = root / "registers"
+    write(reg / "business_rules.jsonl", [
+        rec("BR-1", "reviewed", rule_status="CONFLICT", logic="status <> 9", open_questions=["OQ-9"]),
+        rec("BR-2", "reviewed", rule_status="CONFLICT", logic="store <> 'HCM-99'", open_questions=["OQ-8"]),
+        rec("BR-3", "reviewed", rule_status="CONFLICT", logic="x > 0"),   # blocked by OQ-7, named only there
+    ])
+    q = lambda i, st, ans=None, **kw: {"id": f"OQ-{i}", "question": f"q{i}?", "why": "w", "ask": "Owner (name: ?)",
+                                       "default": "d", "impact_if_wrong": "high", "blocking": [], "evidence": EV,
+                                       "status": st, "answer": ans, **kw}
+    write(reg / "open_questions.jsonl", [
+        q(9, "answered", "Status 9 is test data; keep excluding it.", reviewed_at="2099-01-01T00:00:00Z"),
+        q(8, "open"),
+        q(7, "answered", "Yes.", blocking=["X-BR-3"], reviewed_at="2020-01-01T00:00:00Z"),
+    ])
+    sections = author_file(root)
+    sec = build(root).split("### Business rules at risk")[1].split("\n## 10.")[0]
+    row = lambda rid: next(l for l in sec.splitlines() if rid in l)
+    assert "answered — re-review pending" in row("X-BR-1"), sec
+    assert "CONFLICT" in row("X-BR-2") and "re-review" not in row("X-BR-2"), sec
+    assert "answered — re-review pending" in row("X-BR-3") and "OQ-7" in row("X-BR-3"), sec
+
+    # A person who reviewed the rule after the answer has spoken: its own status is shown again.
+    rules = [rec("BR-1", "reviewed", rule_status="CONFLICT", logic="status <> 9", open_questions=["OQ-9"],
+                 reviewed_at="2099-06-01T00:00:00+07:00"),
+             rec("BR-4", "reviewed", rule_status="CONFLICT", logic="y", open_questions=["OQ-9", "OQ-404"])]
+    write(reg / "business_rules.jsonl", rules)
+    sec = build(root).split("### Business rules at risk")[1].split("\n## 10.")[0]
+    assert "re-review" not in row("X-BR-1"), sec
+    # ...and a question the register does not hold is not an answer.
+    assert "re-review" not in row("X-BR-4") and "OQ-404" in row("X-BR-4"), sec
+
+    # The roadmap still naming an answered question warns; one written from the answers does not.
+    run = lambda sections: subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                                           str(root.parent / "out-stale"), "--no-docx", "--author-sections", str(sections)],
+                                          capture_output=True, text=True)
+    old = root / "old.md"
+    old.write_text("".join(f"## {k}\n\n" + ("Phase 0 — settle OQ-9 and OQ-8.\n\n" if k == "roadmap" else f"The {k}.\n\n")
+                           for k in SECTIONS))
+    r = run(old)
+    assert r.returncode == 0 and "the roadmap still names answered OQ-9" in r.stderr and "OQ-8" not in r.stderr.split("answered")[1], r.stderr
+    r = run(sections)
+    assert "roadmap still names" not in r.stderr, r.stderr
+print("test_build answered: ok")

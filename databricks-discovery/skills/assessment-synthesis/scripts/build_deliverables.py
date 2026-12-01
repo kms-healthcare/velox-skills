@@ -78,6 +78,41 @@ def is_open(q):
     return q.get("status", "open") not in ("answered", "closed", "rejected") and not q.get("answer")
 
 
+def is_answered(q):
+    """The test is_open uses, the other way round: an answer, never dropped."""
+    return q.get("status") != "rejected" and (q.get("status") == "answered" or bool(q.get("answer")))
+
+
+def when(ts):
+    """An ISO time as UTC for comparing; a time with no zone is UTC, an unreadable one is None."""
+    try:
+        t = datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=datetime.timezone.utc)
+
+
+def rule_question_ids(rule, oq):
+    """Every question a rule waits on: those it names (kept even when the register lacks them), and those
+    that name it in `blocking`."""
+    return list(dict.fromkeys([*(rule.get("open_questions") or []),
+                               *(q.get("id") for q in oq if rule.get("id") in (q.get("blocking") or []))]))
+
+
+def answered_pending(rule, oq):
+    """A CONFLICT whose every question is answered, and that no person has looked at since the last
+    answer: the rule comes back in a run with its new rule_status for a person to accept (VEL-1835).
+    A question the register lacks is not answered. Once the rule is reviewed after the answer, its own
+    rule_status is the truth again — a CONFLICT a person kept stays a CONFLICT."""
+    by_id = {q.get("id"): q for q in oq}
+    ids = rule_question_ids(rule, oq)
+    if not ids or not all(i in by_id and is_answered(by_id[i]) for i in ids):
+        return False
+    last = [t for t in (when(by_id[i].get("reviewed_at")) for i in ids) if t]
+    seen = when(rule.get("reviewed_at"))
+    return not (seen and last and seen >= max(last))
+
+
 def load_registers(root: Path, include_unreviewed: bool):
     names = ["requirements", "business_rules", "inventory", "inventory_tables", "inventory_pipelines",
              "inventory_reports", "dependency_edges", "findings", "open_questions", "rationalization", "readiness"]
@@ -275,9 +310,10 @@ def build_xlsx(regs, root, out, axis_c, suff_bad, draft=None):
 
     sheet(wb, "Business Rules", ["id", "name", "rule_status", "logic", "plain", "anchor", "config_driven", "in_spec",
                                  "requirements", "open_questions", "locator", "status"],
-          [[r.get("id"), r.get("name"), r.get("rule_status"), r.get("logic"), r.get("plain"),
-            (r.get("anchor") or {}).get("identifier"), r.get("config_driven"), r.get("in_spec"),
-            ", ".join(r.get("requirements", [])), ", ".join(r.get("open_questions", [])), locs(r), r.get("status")] for r in rules],
+          [[r.get("id"), r.get("name"),
+            "answered — re-review pending" if r.get("rule_status") == "CONFLICT" and answered_pending(r, regs["open_questions"]) else r.get("rule_status"),
+            r.get("logic"), r.get("plain"), (r.get("anchor") or {}).get("identifier"), r.get("config_driven"), r.get("in_spec"),
+            ", ".join(r.get("requirements", [])), ", ".join(rule_question_ids(r, regs["open_questions"])), locs(r), r.get("status")] for r in rules],
           {"name": 36, "logic": 40, "plain": 50, "anchor": 30, "locator": 36})
 
     sheet(wb, "Requirements", ["id", "type", "priority", "title", "statement", "domain", "inferred", "confidence",
@@ -779,11 +815,14 @@ def build_md(regs, root, axis_c, suff_bad, author, built_with=None, intake="", n
     else:
         md += [gap("rationalization.jsonl from assessment-synthesis §1", "scope is argued object by object in meetings instead of settled here")]
     risky = [r for r in rules if r.get("rule_status") == "CONFLICT"]
+    status_of = lambda r: "answered — re-review pending" if answered_pending(r, oq) else r.get("rule_status")
+    pending_rr = sum(1 for r in risky if answered_pending(r, oq))
     md += ["\n### Business rules at risk\n\n" + ("rule_status: " + " · ".join(f"{k} {v}" for k, v in sorted(Counter(r.get("rule_status", "?") for r in rules).items()))
+                                                 + (f" ({pending_rr} of the CONFLICT answered — re-review pending)" if pending_rr else "")
                                                  + ". Only CONFLICT rules are listed — they need a person now; CODE-ONLY and CONFIG-ONLY rules reach the Plan step as proposed tests for their tables."
                                                  if rules else "No business rule extracted yet.") + "\n\n"]
-    md += table(["Rule", "Status", "Logic", "Ask"], [[f"{r.get('id')} {r.get('name')}", r.get("rule_status"), f"`{r.get('logic')}`",
-                                                      ", ".join(r.get("open_questions", []))] for r in risky], 25, "Business Rules") \
+    md += table(["Rule", "Status", "Logic", "Ask"], [[f"{r.get('id')} {r.get('name')}", status_of(r), f"`{r.get('logic')}`",
+                                                      ", ".join(rule_question_ids(r, oq))] for r in risky], 25, "Business Rules") \
         or ["No rule is CONFLICT.\n"]
 
     md += ["\n## 10. Target architecture & component mapping\n\n", A("architecture"), "\n"]
@@ -930,6 +969,14 @@ def main():
               file=sys.stderr)
         sys.exit(4)
     out.mkdir(parents=True, exist_ok=True)
+    # Sections written before the answers still ask what was answered (VEL-1835: Phase 0 listed
+    # questions answered a minute after the report was built). Read the roadmap, not a file date:
+    # a copy, a checkout or a save moves the date and says nothing about the text.
+    answered = [q.get("id") for q in regs["open_questions"] if q.get("id") and is_answered(q)]
+    stale = [i for i in answered if re.search(rf"\b{re.escape(i)}\b", author.get("roadmap", ""))]
+    if stale:
+        print(f"warning: the roadmap still names answered {', '.join(stale)} — rewrite the sections from the "
+              "answers (§6 Final) before calling this report final.", file=sys.stderr)
     if missing:
         print(f"warning: author sections missing: {', '.join(missing)} — the draft shows a placeholder for each.",
               file=sys.stderr)

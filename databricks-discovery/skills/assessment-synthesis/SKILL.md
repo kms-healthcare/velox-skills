@@ -3,7 +3,7 @@ name: assessment-synthesis
 description: "Turn completed discovery registers - requirements, business rules, inventory with usage, dependencies, findings, open questions - into decisions: a rationalization matrix (migrate / modernize / retire / defer per data object, convert / rewrite / keep / retire per workload, a metadata-driven framework's flows decided per runner), estimate drivers, target-architecture outline, risks, and the client deliverables generated from those registers (Excel workbook, assessment report in Markdown and .docx) with an evidence-sufficiency appendix. Use when asked to write the assessment report, decide what to migrate and what to retire, estimate the migration, or build the roadmap. The registers must already exist - this skill does not extract requirements or read code."
 compatibility: "Python 3.9+ for scripts/build_deliverables.py; openpyxl for the .xlsx (without it only the workbook is skipped); pandoc optional for .docx."
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   parent: discovery-intake
 ---
 
@@ -191,9 +191,18 @@ One flow, every run:
 2. **Hand over.** The reply names the draft's paths, then guides the review: the ≤ 5 items from
    `review.md` to accept or reject first, in Velox (the Assess step; the Discovery section in a chat), and the
    sentence that closes the loop — *say "regenerate" (or "build the final report") when done*.
-3. **Final.** On that message, check that `author-sections.md` holds all five sections with text
-   under each, none still opening with "Not agreed yet" (settle it from the review, or keep the
-   report a draft) — the generator refuses a final build without them ("FINAL REFUSED: author sections
+3. **Final.** On that message, first read what the question round settled: every question in
+   `registers/open_questions.jsonl` that is now `answered`. (a) Rewrite all five author sections
+   from those answers — the roadmap's Phase 0 lists no answered question, and a decision an answer
+   made is stated, not asked. (b) Write a new run that re-proposes every record an answered
+   question blocks (`blocking[]`) or that cites it — a business rule with the `rule_status` the
+   answer gives it (any of run-layout.md's statuses: a CONFLICT it settles is no longer CONFLICT), a
+   disposition the answer changes — each citing the question in `evidence`. You only propose: the
+   person accepts them in the review, and until then the report shows such a rule as "answered —
+   re-review pending". The generator warns when the roadmap still names an answered question.
+   Then check that `author-sections.md` holds all five sections with text under each, none still
+   opening with "Not agreed yet" (settle it from the review, or keep the report a draft) — the
+   generator refuses a final build without them ("FINAL REFUSED: author sections
    missing: …", nothing written) — then run it again WITHOUT `--include-unreviewed`, from
    `registers/` only, and say what changed: records in (reviewed / confirmed) vs out (rejected,
    still `extracted`), questions answered. The final carries no banner; that is how a reader tells
