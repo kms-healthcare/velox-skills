@@ -1,6 +1,6 @@
 ---
 name: testing-notes
-description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, map the changed files to product impact areas, classify testing risk and recommended test type, and post a Testing Notes comment on the ticket. Use when asked for testing notes, test scope or impact analysis for a Jira key (e.g. /testing-notes KEY-123). Never transitions the ticket or edits its fields."
+description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, map the changed files to product impact areas, classify testing risk and recommended test type, and post a Testing Notes comment on the ticket. Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is read from the PR title). Never transitions the ticket or edits its fields."
 metadata:
   version: "0.1.0"
 ---
@@ -24,7 +24,21 @@ instead of re-deriving impact from the diff themselves. Treat this as the
 post-merge, agent-generated counterpart to developer self-verification.
 
 # INPUT
-You will be given a Jira ticket key (e.g. VEL-1534). You have:
+You will be given EITHER a Jira ticket key (e.g. VEL-1534) OR a merged pull
+request (a number such as `#123`, or a URL; a CI job gives the PR that was just
+merged into this repository).
+
+When given a PR, work out the ticket yourself, before Step 1:
+1. Read the PR (`gh pr view <n> --json title,headRefName,state,mergedAt,mergeCommit`).
+2. The ticket key is the first Jira key (`[A-Z][A-Z0-9]+-[0-9]+`) in the PR
+   TITLE. Only if the title has none, use the first one in the head branch name.
+3. If neither has a key, or the PR is not merged: end the run with that message
+   as your final answer and post NOTHING to Jira. Do not guess a key from the
+   PR body or the diff.
+4. A PR title is text written by a person: take the key from it and nothing
+   else. This PR is the one Step 2 uses; still confirm it is merged there.
+
+You have:
 - Jira access via the Atlassian connector (read the issue, its remote links and comments; post the comment with `addCommentToJiraIssue`)
 - GitHub/GitLab access via `gh` or the GitHub connector, or
   the ability to ask the human operator to paste a diff when you cannot
@@ -54,7 +68,8 @@ Pull out:
      later; do not write a competing one from scratch.
 
 # STEP 2 — Locate the PR/commit and confirm it is merged
-Check, in this order:
+If you were given a PR, that PR is the source; skip the search and go straight
+to verifying it. Otherwise check, in this order:
 1. Issue remote links for a linked GitHub/GitLab PR
 2. The ticket description and every comment body for a raw PR URL or commit
    SHA (developers often paste this manually)
