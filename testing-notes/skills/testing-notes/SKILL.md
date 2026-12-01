@@ -29,7 +29,10 @@ request (a number such as `#123`, or a URL; a CI job gives the PR that was just
 merged into this repository).
 
 When given a PR, work out the ticket yourself, before Step 1:
-1. Read the PR (`gh pr view <n> --json title,body,headRefName,state,mergedAt,mergeCommit,commits`).
+1. Read the PR with the GitHub app's `pull_request_read` tool (owner, repo and
+   number come from the URL you were given; its `method` argument picks what is
+   read: `get` for title, body, branch, state, merge status). Your shell has
+   NO GitHub credential, so `gh` will fail: do not use it.
    If it is not merged: end the run with that message as your final answer and
    post NOTHING to Jira.
 2. Look for a key (`[A-Z][A-Z0-9]+-[0-9]+`) in this order and take the first
@@ -58,9 +61,11 @@ When given a PR, work out the ticket yourself, before Step 1:
 
 You have:
 - Jira access via the Atlassian connector (read the issue, its remote links and comments; post the comment with `addCommentToJiraIssue`)
-- GitHub/GitLab access via `gh` or the GitHub connector, or
-  the ability to ask the human operator to paste a diff when you cannot
-  reach the repo yourself
+- GitHub access through the GitHub app's tools (find them with
+  `list_app_tools`; read the PR with `pull_request_read`, files with
+  `get_file_contents`). Use `gh` only if a shell check shows it is signed in.
+- When you cannot reach the repo yourself: the ability to ask the human
+  operator to paste a diff
 
 Known sources (do not invent others):
 - Product module map: see Step 4. If a path matches none of the prefixes,
@@ -116,8 +121,9 @@ since the last Testing Notes (see Step 3).
 
 # STEP 3 — Fetch the diff
 Once you have a merged PR/commit:
-- GitHub PR: full diff (`gh pr diff <n> --repo <owner/repo>` or the
-  equivalent API), and the changed-file list with additions/deletions,
+- GitHub PR: full diff (the GitHub app's `pull_request_read` tool with the
+  method that returns the diff; read the tool's own description for the method
+  names, and use the method that lists changed files for the file list), and the changed-file list with additions/deletions,
   title, state, mergedAt, merge commit SHA. If you get 403/no access, say
   so plainly and ask the operator to run the fetch and paste the output.
   Do not fail silently. Do not fabricate a diff.
