@@ -45,8 +45,20 @@ def project(tmp):
     return root
 
 
+SECTIONS = ("decision", "architecture", "roadmap", "drivers", "risks")
+
+
+def author_file(root, keys=SECTIONS):
+    p = root / "author-sections.md"
+    p.write_text("".join(f"## {k}\n\nThe {k}.\n\n" for k in keys))
+    return p
+
+
 def build(root, *flags, out_name=None, env=None):
-    out = root.parent / (out_name or "out-" + ("draft" if flags else "final"))
+    out = root.parent / (out_name or "out-" + ("draft" if "--include-unreviewed" in flags else "final"))
+    # A final build needs all five author sections (VEL-1834): give it them unless the test brings its own.
+    if "--author-sections" not in flags:
+        flags = (*flags, "--author-sections", str(author_file(root)))
     r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir", str(out),
                         "--no-docx", *flags], check=True, capture_output=True, text=True, env=env)
     build.stdout, build.out = r.stdout, out
@@ -289,3 +301,68 @@ with tempfile.TemporaryDirectory() as d:
     assert (out / "assessment-report.md").exists()
 print("test_build unfinished: ok")
 
+
+# The five author sections (VEL-1834): the FINAL build refuses to ship without them and writes no
+# report; the DRAFT builds, keeps the placeholder and names the missing ones.
+with tempfile.TemporaryDirectory() as d:
+    root = project(Path(d))
+    two = author_file(root, ("decision", "risks"))
+    out = root.parent / "out-final-missing"
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir", str(out),
+                        "--no-docx", "--author-sections", str(two)], capture_output=True, text=True)
+    assert r.returncode != 0, (r.returncode, r.stdout, r.stderr)
+    for k in ("architecture", "roadmap", "drivers"):
+        assert k in r.stderr, (k, r.stderr)
+    assert "decision" not in r.stderr.split("missing")[-1], r.stderr
+    assert not (out / "assessment-report.md").exists(), "no final report without its five sections"
+    assert not (out / f"discovery-{root.name}.xlsx").exists()
+
+    out = root.parent / "out-draft-missing"
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir", str(out),
+                        "--no-docx", "--include-unreviewed", "--author-sections", str(two)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, (r.returncode, r.stderr)
+    for k in ("architecture", "roadmap", "drivers"):
+        assert k in r.stderr, (k, r.stderr)
+    md = (out / "assessment-report.md").read_text()
+    assert "Author section `architecture` not provided" in md
+    assert "Author section `decision` not provided" not in md
+
+    # A heading with nothing under it is as missing as no heading.
+    blank = root / "blank.md"
+    blank.write_text("".join(f"## {k}\n\n" + ("" if k == "roadmap" else f"The {k}.\n\n") for k in SECTIONS))
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-blank"), "--no-docx", "--author-sections", str(blank)],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "roadmap" in r.stderr, (r.returncode, r.stderr)
+    assert not (root.parent / "out-blank").exists(), "a refused final creates no output folder"
+    # ...and the draft shows the placeholder for it, as the warning says.
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-blank-draft"), "--no-docx", "--include-unreviewed",
+                        "--author-sections", str(blank)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "Author section `roadmap` not provided" in (root.parent / "out-blank-draft" / "assessment-report.md").read_text()
+
+    # A section still "Not agreed yet" is a draft's, never a final's.
+    open_one = root / "open.md"
+    open_one.write_text("".join(f"## {k}\n\n" + ("Not agreed yet: waves depend on OQ-3 (CFO).\n\n" if k == "roadmap"
+                                                 else f"The {k}.\n\n") for k in SECTIONS))
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-open"), "--no-docx", "--author-sections", str(open_one)],
+                       capture_output=True, text=True)
+    assert r.returncode == 4 and "still 'Not agreed yet': roadmap" in r.stderr, (r.returncode, r.stderr)
+
+    # A heading spelled differently is named, so the author sees why it does not count.
+    odd = root / "odd.md"
+    odd.write_text("## Decision — migrate in 3 waves\n\nx\n\n" + "".join(f"## {k}\n\nThe {k}.\n\n" for k in SECTIONS[1:]))
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-odd"), "--no-docx", "--author-sections", str(odd)],
+                       capture_output=True, text=True)
+    assert r.returncode == 4 and "## Decision — migrate in 3 waves" in r.stderr, r.stderr
+
+    # A wrong path is said as one, not as five missing sections.
+    r = subprocess.run([sys.executable, str(HERE / "build_deliverables.py"), str(root), "--out-dir",
+                        str(root.parent / "out-typo"), "--no-docx", "--author-sections", str(root / "author_sections.md")],
+                       capture_output=True, text=True)
+    assert r.returncode == 2 and "author sections file not found" in r.stderr, r.stderr
+print("test_build author sections: ok")
