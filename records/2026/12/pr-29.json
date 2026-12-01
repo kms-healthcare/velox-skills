@@ -1,0 +1,77 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 29,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/29",
+  "title": "databricks-discovery 0.18.0: a table can be kept in the source for this wave (VEL-1842)",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "e75f688b3ffbf5233ed185ef688b1f835f42c029",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-01T03:14:49Z",
+  "merge_commit_sha": "3d6c392b8cec1e93a10dc067bf8251617c616e47",
+  "created_at": "2026-11-30T18:31:44Z",
+  "labels": [],
+  "body": "Refs: VEL-1842\n\n## Summary\n\n`keep` becomes a valid table disposition in the databricks-discovery pack (0.18.0): rationalization may propose it with the criteria for when, write_records accepts it, and the report counts and lists kept tables (\"kept: stays in the source this wave\"). Pairs with velox-delivery-desktop #953.\n\n## Evidence\n\nRan every test script in the pack directly (`python3 test_*.py`, six files) on this branch: all exit 0, including `test_build keep: ok`. Details below.\n\n### Why\n[VEL-1842](https://kmsic.atlassian.net/browse/VEL-1842), item 9 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)), decision D6: a table can be **kept** — a system of record that stays in the source database for this wave, read by migrated consumers and read and written by the app there. Until now the data vocabulary was migrate / modernize / retire / defer, so such tables were proposed `defer` (\"not decided\"), which is wrong.\n\n### Change\n- `write_records.py` / `build_deliverables.py`: `keep` is a data word (the two lists stay in step; `test_build` checks it).\n- `run-layout.md`: the rationalization row's data words include `keep`, with what it means.\n- `assessment-synthesis` 0.10.0 §1: a **keep** row in the criteria table — decided, not deferred, when an answer or a scope requirement says the table stays in the source this wave.\n- §9 counts `keep` as decided and says what it means.\n- Pack 0.18.0.\n\nDesktop half (Scope's \"Keep in source\", Plan's \"Stays in the source\"): velox-delivery-desktop PR for VEL-1842.\n\nWhen this and #23 (VEL-1837) are both in: #23's §1 says \"until `keep` exists, `defer`\" for tables an answer keeps in the source — that line becomes `keep` (whichever merges second updates it).\n\n### Verified\n- `test_build.py`: a `keep` row is counted as decided in §9 and listed; `write_records` accepts `keep` for data (its refusal message lists it). All script suites green.\n- No live eval: the skill change is a vocabulary row; eval 9 (#23) is where an answer drives it.\n\n## Drift\n\nThe spec is velox-spec change `databricks-scope-keep-table`, written and validated locally, not yet in a hub PR.\n\n## AI involvement\n\nAI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "dd1c03c616a4418161e0021d84c6688e9d8911b5ac63b5c223d476ec78b14e90",
+  "sections": {
+    "summary": "`keep` becomes a valid table disposition in the databricks-discovery pack (0.18.0): rationalization may propose it with the criteria for when, write_records accepts it, and the report counts and lists kept tables (\"kept: stays in the source this wave\"). Pairs with velox-delivery-desktop #953.",
+    "evidence": "Ran every test script in the pack directly (`python3 test_*.py`, six files) on this branch: all exit 0, including `test_build keep: ok`. Details below.",
+    "why": "[VEL-1842](https://kmsic.atlassian.net/browse/VEL-1842), item 9 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)), decision D6: a table can be **kept** — a system of record that stays in the source database for this wave, read by migrated consumers and read and written by the app there. Until now the data vocabulary was migrate / modernize / retire / defer, so such tables were proposed `defer` (\"not decided\"), which is wrong.",
+    "change": "- `write_records.py` / `build_deliverables.py`: `keep` is a data word (the two lists stay in step; `test_build` checks it).\n- `run-layout.md`: the rationalization row's data words include `keep`, with what it means.\n- `assessment-synthesis` 0.10.0 §1: a **keep** row in the criteria table — decided, not deferred, when an answer or a scope requirement says the table stays in the source this wave.\n- §9 counts `keep` as decided and says what it means.\n- Pack 0.18.0.\n\nDesktop half (Scope's \"Keep in source\", Plan's \"Stays in the source\"): velox-delivery-desktop PR for VEL-1842.\n\nWhen this and #23 (VEL-1837) are both in: #23's §1 says \"until `keep` exists, `defer`\" for tables an answer keeps in the source — that line becomes `keep` (whichever merges second updates it).",
+    "verified": "- `test_build.py`: a `keep` row is counted as decided in §9 and listed; `write_records` accepts `keep` for data (its refusal message lists it). All script suites green.\n- No live eval: the skill change is a vocabulary row; eval 9 (#23) is where an answer drives it.",
+    "drift": "The spec is velox-spec change `databricks-scope-keep-table`, written and validated locally, not yet in a hub PR.",
+    "ai involvement": "AI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "pass",
+    "violations": [],
+    "notes": [
+      "commits declare AI assistance; consider the `agent-authored` label"
+    ]
+  },
+  "ai": {
+    "assisted": true,
+    "tools": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "e75f688b3ffbf5233ed185ef688b1f835f42c029",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.18.0: a table can be kept in the source for this wave (keep) (VEL-1842)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-opus-5-5"
+      ],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46567096895/job/142368699647"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46567061422/job/142368576161"
+    }
+  ],
+  "recorded_at": "2026-12-01T03:14:58.885Z"
+}
