@@ -1,0 +1,66 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 23,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/23",
+  "title": "databricks-discovery 0.14.2: rationalization follows accepted scope requirements and answered questions (VEL-1837)",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "d9505ef527b58e1c79be3b3278ef77c2eee40d94",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-01T03:09:47Z",
+  "merge_commit_sha": "f2a20a94b72b2288b3f680944fffe906bc498852",
+  "created_at": "2026-11-30T08:10:15Z",
+  "labels": [],
+  "body": "## Why\n[VEL-1837](https://kmsic.atlassian.net/browse/VEL-1837), item 3 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)): dispositions came out as layer defaults (convert, migrate, repoint) despite an accepted scope requirement (\"the orchestrator retires, the UI/API are rebuilt as an app\") and an answered question (\"the app tables stay in the current DB for wave 1\").\n\n`assessment-synthesis` §1 gave criteria for the data-layer words only, and nothing told the agent to read the accepted requirements and the answered questions before proposing.\n\n## Change\n- `assessment-synthesis` 0.6.1, §1: **what the client already decided comes first**. Read `registers/requirements.jsonl` (reviewed/confirmed `type: scope`) and `registers/open_questions.jsonl` (`answered`) before proposing; they overrule the defaults. A row they drive cites the record id in `evidence`; every row carries a one-line reason in `notes`.\n- A criteria table for the workload words (`convert` / `rewrite` / `keep` / `retire`) and the consumer words (`repoint` / `replace` / `retire`).\n- `run-layout.md`: the rationalization row's `notes` is that reason.\n- Eval **9 `rationalization-from-decisions`**, fixture `decided-scope`: a reviewed project whose registers hold SR-01 (scope: orchestrator retires, UI + API rebuilt as a Databricks App) and OQ-04 (answered: the task tables stay in Azure SQL for wave 1), plus objects no decision covers and an OPEN question that must not decide anything.\n- Pack 0.14.2.\n\n## Verified — eval 9, run live (`claude -p --plugin-dir`, Sonnet), same prompt\n| | orchestrator `retire` + SR-01 | UI/API `replace` + SR-01 | task tables not `migrate` + OQ-04 | undecided objects get the layer words | reason in every row | decisions cited in `evidence` |\n|---|---|---|---|---|---|---|\n| before (`origin/main`), 1 run | ✗ (`rewrite`) | ✓ | ✓ | ✓ | ✓ | 0/5 (in `notes` only) |\n| after, run 1 | ✓ | ✓ | ✓ | ✓ | ✓ | 5/5 |\n| after, run 2 | ✓ | ✓ | ✓ | ✓ | ✓ | 5/5 |\n| after, run 3 | ✓ | ✓ | ✓ | ✓ | ✓ | 5/5 |\n\nThe grader is a script over each run's `rationalization.jsonl` (kept out of the repo).\n\n**What the before run says about the bug:** on this fixture the old skill already followed the decisions in 4 of 5 assertions. The ~50 wrong dispositions in the review are therefore most likely the desktop overwriting the agent's proposals on Save (the Wave C ticket VEL-1840), as the ticket inferred; this PR makes the agent's half explicit and cited, so that fix has something correct to keep.\n\nNo script changed; the pack's script suites are unchanged and green.\n\n## Versions\nVEL-1833's PR uses 0.14.1 and the report chain (VEL-1834…1836) 0.15.0+; whichever merges later re-bumps.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "7c118cd319ca55dc6b9b5a12daa9da637189b2a22bbe934c8381db654caad4de",
+  "sections": {
+    "why": "[VEL-1837](https://kmsic.atlassian.net/browse/VEL-1837), item 3 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)): dispositions came out as layer defaults (convert, migrate, repoint) despite an accepted scope requirement (\"the orchestrator retires, the UI/API are rebuilt as an app\") and an answered question (\"the app tables stay in the current DB for wave 1\").\n\n`assessment-synthesis` §1 gave criteria for the data-layer words only, and nothing told the agent to read the accepted requirements and the answered questions before proposing.",
+    "change": "- `assessment-synthesis` 0.6.1, §1: **what the client already decided comes first**. Read `registers/requirements.jsonl` (reviewed/confirmed `type: scope`) and `registers/open_questions.jsonl` (`answered`) before proposing; they overrule the defaults. A row they drive cites the record id in `evidence`; every row carries a one-line reason in `notes`.\n- A criteria table for the workload words (`convert` / `rewrite` / `keep` / `retire`) and the consumer words (`repoint` / `replace` / `retire`).\n- `run-layout.md`: the rationalization row's `notes` is that reason.\n- Eval **9 `rationalization-from-decisions`**, fixture `decided-scope`: a reviewed project whose registers hold SR-01 (scope: orchestrator retires, UI + API rebuilt as a Databricks App) and OQ-04 (answered: the task tables stay in Azure SQL for wave 1), plus objects no decision covers and an OPEN question that must not decide anything.\n- Pack 0.14.2.",
+    "verified — eval 9, run live (`claude -p --plugin-dir`, sonnet), same prompt": "| | orchestrator `retire` + SR-01 | UI/API `replace` + SR-01 | task tables not `migrate` + OQ-04 | undecided objects get the layer words | reason in every row | decisions cited in `evidence` |\n|---|---|---|---|---|---|---|\n| before (`origin/main`), 1 run | ✗ (`rewrite`) | ✓ | ✓ | ✓ | ✓ | 0/5 (in `notes` only) |\n| after, run 1 | ✓ | ✓ | ✓ | ✓ | ✓ | 5/5 |\n| after, run 2 | ✓ | ✓ | ✓ | ✓ | ✓ | 5/5 |\n| after, run 3 | ✓ | ✓ | ✓ | ✓ | ✓ | 5/5 |\n\nThe grader is a script over each run's `rationalization.jsonl` (kept out of the repo).\n\n**What the before run says about the bug:** on this fixture the old skill already followed the decisions in 4 of 5 assertions. The ~50 wrong dispositions in the review are therefore most likely the desktop overwriting the agent's proposals on Save (the Wave C ticket VEL-1840), as the ticket inferred; this PR makes the agent's half explicit and cited, so that fix has something correct to keep.\n\nNo script changed; the pack's script suites are unchanged and green.",
+    "versions": "VEL-1833's PR uses 0.14.1 and the report chain (VEL-1834…1836) 0.15.0+; whichever merges later re-bumps.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "exempt-legacy",
+    "violations": [],
+    "notes": [
+      "opened 2026-11-30T08:10:15Z, before the standard took effect (2026-11-30T17:00:00Z)"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "d9505ef527b58e1c79be3b3278ef77c2eee40d94",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.14.2: rationalization proposals follow accepted scope requirements and answered questions, and cite them (VEL-1837)",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566478250/job/142366603690"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566427443/job/142366429027"
+    }
+  ],
+  "recorded_at": "2026-12-01T03:09:58.861Z"
+}
