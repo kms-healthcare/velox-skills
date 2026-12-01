@@ -1,0 +1,9 @@
+{
+  "name": "ls_reporting_prod",
+  "properties": {
+    "type": "AzureSqlDatabase",
+    "typeProperties": {
+      "connectionString": "Server=tcp:sqlsrv-reporting-prod.database.windows.net,1433;Database=reporting;"
+    }
+  }
+}

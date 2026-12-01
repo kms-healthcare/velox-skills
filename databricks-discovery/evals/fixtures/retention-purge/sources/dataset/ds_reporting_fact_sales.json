@@ -1,0 +1,1 @@
+{ "name": "ds_reporting_fact_sales", "properties": { "type": "AzureSqlTable", "linkedServiceName": { "referenceName": "ls_reporting_prod", "type": "LinkedServiceReference" }, "typeProperties": { "schema": "dbo", "table": "fact_sales" } } }

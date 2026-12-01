@@ -1,0 +1,1 @@
+{ "name": "ds_orders", "properties": { "type": "AzureSqlTable", "linkedServiceName": { "referenceName": "ls_orders_prod", "type": "LinkedServiceReference" }, "typeProperties": { "schema": "dbo", "table": "orders" } } }

@@ -125,7 +125,9 @@ Execute Pipeline, Azure ML Execute Pipeline, Spark jobs, data flows; its rows ar
   windows = a cross-pipeline edge), `BlobEventsTrigger` / `CustomEventsTrigger` (event-driven: no
   schedule, record the path pattern). `runtimeState: "Stopped"` → candidate `DEAD`, check the runs.
   `pipelines[].pipelineReference` is the schedule → pipeline edge. A pipeline no trigger and no
-  `ExecutePipeline` names is run by hand or by something outside the workspace: open question.
+  `ExecutePipeline` names is run by hand or by something outside the workspace: still read it
+  like any other — its Copy sinks and scripts are in the destructive sweep (SKILL.md step 6) — and
+  raise an open question on who runs it.
 - **Linked services** (`linkedService/*.json`, `properties.type`): `AzureSqlDW` (the pool),
   `AzureBlobFS` (ADLS Gen2), `SqlServer`, `Oracle`, `SapTable`, `RestService`, `AzureKeyVault` —
   each is a `source_systems` record. `typeProperties.connectionString` and `encryptedCredential`

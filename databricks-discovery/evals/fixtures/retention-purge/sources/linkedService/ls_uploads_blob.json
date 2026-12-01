@@ -1,0 +1,4 @@
+{
+  "name": "ls_uploads_blob",
+  "properties": { "type": "AzureBlobStorage", "typeProperties": { "serviceEndpoint": "https://stcontosouploads.blob.core.windows.net" } }
+}
