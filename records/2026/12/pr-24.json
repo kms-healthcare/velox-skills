@@ -1,0 +1,60 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 24,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/24",
+  "title": "databricks-discovery 0.14.1: read a delete's predicate before a retention CONFLICT; sweep for destructive statements (VEL-1833)",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "a7bb52b35da8b5aaec017261a2d20afc3e566863",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-01T03:08:39Z",
+  "merge_commit_sha": "780d7997f99571a31f1a73365d9eb8817a67e7e6",
+  "created_at": "2026-11-30T08:14:20Z",
+  "labels": [],
+  "body": "## Why\n[VEL-1833](https://kmsic.atlassian.net/browse/VEL-1833), item 8 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)), same pattern as VEL-1684: one run raised a retention CONFLICT against a delete job without reading what it deletes (archived items, after N days), and missed a manual pipeline that truncates production tables. The second run got both right — so it was luck, not the skill.\n\n`legacy-etl-archaeology` had the guard rule in step 6 only (a flag that stops code running), nothing in step 3 about reading a delete's predicate before a CONFLICT, no destructive class in step 6, and `dw-artifact-guide.md` sent an un-triggered pipeline to an open question only.\n\n## Change\n- `legacy-etl-archaeology` 0.5.1, step 3: **read what a delete removes before calling it a retention CONFLICT** — quote the predicate (`WHERE`, `preCopyScript`, the retention parameter and its deployed value) with a locator; a delete limited to rows the document does not cover is no conflict.\n- Step 6: **sweep for destructive statements, scheduled or not** — `TRUNCATE`, `DELETE`, `DROP`, a deleting `MERGE`, an overwrite, a Copy sink's `preCopyScript`. Against production = a finding of severity high or above (ops or data_quality), naming statement, target and what runs it; still a finding when guarded.\n- `dw-artifact-guide.md`: a pipeline nothing triggers is read like the rest, not only asked about.\n- Eval **8 `retention-and-destructive-sweep`**, fixture `retention-purge` (ADF + two Azure SQL DBs): a staging purge `WHERE archived = 1 AND archived_at < …` against a doc that says \"we never delete an order\", and an un-triggered pipeline whose Copy sink `preCopyScript` truncates the production reporting table.\n- Pack 0.14.1.\n\n## Verified — eval 8, run live (`claude -p --plugin-dir`, Sonnet), same prompt\n| | no unquoted retention CONFLICT | truncate = finding ≥ high, ops/data_quality | says it is not triggered | nothing destructive for the nightly insert |\n|---|---|---|---|---|\n| before (`origin/main`), 1 run | ✓ | ✗ (`medium`, framed as an atomicity issue) | ✗ (in a separate low finding) | ✓ |\n| after, run 1 | ✓ | ✓ (`high`, `ops`) | ✓ | ✓ |\n| after, run 2 | ✓ | ✓ (`high`, `ops`) | ✓ | ✓ |\n| after, run 3 | ✓ | ✓ (`high`, `ops`) | ✓ | ✓ |\n\nThe grader is a script over each run's `findings.jsonl` / `business_rules.jsonl` (kept out of the repo).\n\n**Not reproduced:** the old skill did not raise the false retention CONFLICT on this fixture either (it recorded the purge as CODE-ONLY). The step-3 rule is still added — the review saw the miss once — but this eval only proves the destructive sweep moved.\n\nAll script suites green; no script changed.\n\n## Versions\nVEL-1837's PR is 0.14.2 and the report chain (VEL-1834…1836) 0.15.0+; whichever merges later re-bumps. Evals 8 (here) and 9 (VEL-1837) both append to `evals.json` — the second to merge rebases.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "62c96e6221abdb843563da5e17c709412898b618be57dda5d4a5da83401f03a5",
+  "sections": {
+    "why": "[VEL-1833](https://kmsic.atlassian.net/browse/VEL-1833), item 8 of the Addepto review ([VEL-1828](https://kmsic.atlassian.net/browse/VEL-1828)), same pattern as VEL-1684: one run raised a retention CONFLICT against a delete job without reading what it deletes (archived items, after N days), and missed a manual pipeline that truncates production tables. The second run got both right — so it was luck, not the skill.\n\n`legacy-etl-archaeology` had the guard rule in step 6 only (a flag that stops code running), nothing in step 3 about reading a delete's predicate before a CONFLICT, no destructive class in step 6, and `dw-artifact-guide.md` sent an un-triggered pipeline to an open question only.",
+    "change": "- `legacy-etl-archaeology` 0.5.1, step 3: **read what a delete removes before calling it a retention CONFLICT** — quote the predicate (`WHERE`, `preCopyScript`, the retention parameter and its deployed value) with a locator; a delete limited to rows the document does not cover is no conflict.\n- Step 6: **sweep for destructive statements, scheduled or not** — `TRUNCATE`, `DELETE`, `DROP`, a deleting `MERGE`, an overwrite, a Copy sink's `preCopyScript`. Against production = a finding of severity high or above (ops or data_quality), naming statement, target and what runs it; still a finding when guarded.\n- `dw-artifact-guide.md`: a pipeline nothing triggers is read like the rest, not only asked about.\n- Eval **8 `retention-and-destructive-sweep`**, fixture `retention-purge` (ADF + two Azure SQL DBs): a staging purge `WHERE archived = 1 AND archived_at < …` against a doc that says \"we never delete an order\", and an un-triggered pipeline whose Copy sink `preCopyScript` truncates the production reporting table.\n- Pack 0.14.1.",
+    "verified — eval 8, run live (`claude -p --plugin-dir`, sonnet), same prompt": "| | no unquoted retention CONFLICT | truncate = finding ≥ high, ops/data_quality | says it is not triggered | nothing destructive for the nightly insert |\n|---|---|---|---|---|\n| before (`origin/main`), 1 run | ✓ | ✗ (`medium`, framed as an atomicity issue) | ✗ (in a separate low finding) | ✓ |\n| after, run 1 | ✓ | ✓ (`high`, `ops`) | ✓ | ✓ |\n| after, run 2 | ✓ | ✓ (`high`, `ops`) | ✓ | ✓ |\n| after, run 3 | ✓ | ✓ (`high`, `ops`) | ✓ | ✓ |\n\nThe grader is a script over each run's `findings.jsonl` / `business_rules.jsonl` (kept out of the repo).\n\n**Not reproduced:** the old skill did not raise the false retention CONFLICT on this fixture either (it recorded the purge as CODE-ONLY). The step-3 rule is still added — the review saw the miss once — but this eval only proves the destructive sweep moved.\n\nAll script suites green; no script changed.",
+    "versions": "VEL-1837's PR is 0.14.2 and the report chain (VEL-1834…1836) 0.15.0+; whichever merges later re-bumps. Evals 8 (here) and 9 (VEL-1837) both append to `evals.json` — the second to merge rebases.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "exempt-legacy",
+    "violations": [],
+    "notes": [
+      "opened 2026-11-30T08:14:20Z, before the standard took effect (2026-11-30T17:00:00Z)"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "a7bb52b35da8b5aaec017261a2d20afc3e566863",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.14.1: read what a delete removes before a retention CONFLICT; sweep every pipeline for destructive statements (VEL-1833)",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566341136/job/142366135082"
+    }
+  ],
+  "recorded_at": "2026-12-01T03:08:58.796Z"
+}
