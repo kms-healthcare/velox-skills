@@ -17,7 +17,8 @@ Writes  <out-dir>/discovery-<project>.xlsx      one workbook, tabs in reading or
 Stdlib + openpyxl (without openpyxl the .md and .docx are still written; only the .xlsx is skipped). Never invents: every number is followed by its locators; unreviewed records
 are excluded unless asked for; placeholders like <catalog> are left visible.
 """
-import argparse, datetime, json, re, shutil, subprocess, sys
+import argparse, datetime, hashlib, json, re, shutil, subprocess, sys
+from decimal import Decimal
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -99,6 +100,107 @@ def rule_question_ids(rule, oq):
                                *(q.get("id") for q in oq if rule.get("id") in (q.get("blocking") or []))]))
 
 
+def _js_number(x) -> str:
+    """A number as JSON.stringify writes it (ECMAScript Number::toString): 1.0 → "1", 5e-05 → "0.00005",
+    1e-07 → "1e-7", an int past 2^53 rounded as JS reads it."""
+    if isinstance(x, int):
+        if abs(x) <= 2 ** 53:
+            return str(x)
+        x = float(x)
+    if x != x or x in (float("inf"), float("-inf")):
+        return "null"
+    if x == 0:
+        return "0"
+    sign, digits, exp = Decimal(repr(x)).as_tuple()   # repr is the shortest round-trip, as JS's is
+    ds = "".join(map(str, digits)).rstrip("0") or "0"
+    exp += len("".join(map(str, digits))) - len(ds)
+    k, n = len(ds), exp + len(ds)
+    if k <= n <= 21:
+        out = ds + "0" * (n - k)
+    elif 0 < n <= 21:
+        out = ds[:n] + "." + ds[n:]
+    elif -6 < n <= 0:
+        out = "0." + "0" * (-n) + ds
+    else:
+        e = n - 1
+        out = (ds if k == 1 else ds[0] + "." + ds[1:]) + "e" + ("+" if e >= 0 else "-") + str(abs(e))
+    return ("-" if sign else "") + out
+
+
+LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def canonical_json(v) -> str:
+    """The desktop's canonicalJson (velox-delivery-desktop src/main/machine/discovery-records.ts), byte for
+    byte: keys sorted at every level, no spaces, numbers as JS writes them, a lone surrogate escaped as JS's
+    well-formed stringify does. ponytail: keys outside the BMP sort differently in JS (UTF-16 order) —
+    no register key is one."""
+    if v is None or isinstance(v, bool):
+        return json.dumps(v)
+    if isinstance(v, (int, float)):
+        return _js_number(v)
+    if isinstance(v, str):
+        return LONE_SURROGATE.sub(lambda m: "\\u%04x" % ord(m.group()), json.dumps(v, ensure_ascii=False))
+    if isinstance(v, list):
+        return "[" + ",".join(canonical_json(x) for x in v) + "]"
+    return "{" + ",".join(canonical_json(str(k)) + ":" + canonical_json(v[k]) for k in sorted(v)) + "}"
+
+
+def record_hash(rec) -> str:
+    """The desktop's recordHash: sha256 of canonical_json. A decision is stamped with it (`reviewed_hash`);
+    a run copy that hashes differently is a changed proposal. test_build pins hashes the desktop computed."""
+    return hashlib.sha256(canonical_json(rec).encode("utf-8")).hexdigest()
+
+
+# The desktop's holdsCredential (discovery-records.ts): a record carrying a credential is never loaded
+# there, so it is never a proposal here either.
+SECRET_RE = re.compile(r"""\b(?:client_secret|password|passwd|pwd|api_key|access_token|secret)\b["']?\s*[:=]\s*["']?(?![$<*{])[^\s"';,]{4,}""", re.I)
+PAT_RE = re.compile(r"\bdapi[0-9a-f]{32}\b")
+CREDENTIAL_FIELDS = {"user", "username", "password", "pwd", "secret", "token"}
+
+
+def holds_credential(rec) -> bool:
+    if any(k.lower() in CREDENTIAL_FIELDS and isinstance(v, str) and v.strip() for k, v in rec.items()):
+        return True
+    texts = [e.get("excerpt") for e in rec.get("evidence") or [] if isinstance(e, dict)]
+    return any(isinstance(t, str) and (SECRET_RE.search(t) or PAT_RE.search(t)) for t in texts)
+
+
+RUN_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})_run-(\d+)(?:-.+)?$")
+
+
+def run_order(path: Path):
+    """Runs in the order they were made, as the desktop orders them: date, then number (run-10 after run-9).
+    ponytail: other folder names fall back to code-point order where the desktop uses localeCompare."""
+    m = RUN_NAME.match(path.name)
+    return (0, m.group(1), int(m.group(2)), path.name) if m else (1, "", 0, path.name)
+
+
+def pending_proposals(root: Path):
+    """What the desktop's review shows as waiting, per register: the latest run copy of every record no
+    register holds, or one whose bytes differ from the copy it was decided on (`reviewed_hash`) — "changed
+    since review" (VEL-1836: 53 such proposals sat in runs/ while the report said 0). Loaded as the desktop
+    loads them: runs in run order, Scope's own findings over the runs', credential-bearing records left out.
+    Returns (pending, changed) lists of (register, key, record)."""
+    runs = sorted((p for p in (root / "runs").glob("*/") if p.is_dir()), key=run_order) if (root / "runs").exists() else []
+    latest = defaultdict(dict)
+    for f in [f for run in runs for f in sorted(run.glob("*.jsonl"))] + [root / "scope" / "findings.jsonl"]:
+        for r in read_jsonl(f):
+            if not holds_credential(r):
+                latest[f.stem][rec_key(r)] = r
+    pending, changed = [], []
+    for reg, recs in latest.items():
+        decided = {rec_key(r): r for r in read_jsonl(root / "registers" / f"{reg}.jsonl") if not holds_credential(r)}
+        for key, r in recs.items():
+            d = decided.get(key)
+            if d is None:
+                pending.append((reg, key, r))
+            elif d.get("reviewed_hash") and record_hash(r) != d.get("reviewed_hash"):
+                pending.append((reg, key, r))
+                changed.append((reg, key, r))
+    return pending, changed
+
+
 def answered_pending(rule, oq):
     """A CONFLICT whose every question is answered, and that no person has looked at since the last
     answer: the rule comes back in a run with its new rule_status for a person to accept (VEL-1835).
@@ -118,7 +220,7 @@ def load_registers(root: Path, include_unreviewed: bool):
              "inventory_reports", "dependency_edges", "findings", "open_questions", "rationalization", "readiness"]
     regs = {n: read_jsonl(root / "registers" / f"{n}.jsonl") for n in names}
     if include_unreviewed:
-        for run in sorted((root / "runs").glob("*/")) if (root / "runs").exists() else []:
+        for run in sorted((root / "runs").glob("*/"), key=run_order) if (root / "runs").exists() else []:
             for n in names:
                 regs[n] += read_jsonl(run / f"{n}.jsonl")
     # merge legacy split inventories into one
@@ -783,6 +885,13 @@ def build_md(regs, root, axis_c, suff_bad, author, built_with=None, intake="", n
         md += cost_section(cr, fnd, ev)
 
     md += ["\n## 9. Migration complexity & scope\n\n"]
+    pending, changed = pending_proposals(root)
+    if changed:
+        md += [f"> **Changed since review: {len(changed)}** — a later run proposes something else for records already "
+               f"decided: {', '.join(f'{label_of(k)} ({reg})' for reg, k, _ in changed[:20])}"
+               f"{' …' if len(changed) > 20 else ''}. "
+               + ("This draft shows the proposals; " if draft is not None else "This report shows the decided copies; ")
+               + "review them (Scope, or the Discovery section) and build again.\n\n"]
     if rat:
         # Scope is the decision this report exists to settle, so it leads with how much of it is
         # actually settled. An undecided share is a number the reader can act on; a table is not.
@@ -833,6 +942,12 @@ def build_md(regs, root, axis_c, suff_bad, author, built_with=None, intake="", n
                                 lambda rid, fl: [f"{label_of(rid)} — {len(every_flow[rid])} flows", disposition_mix(every_flow[rid]),
                                                  "per flow — workbook tab Rationalization"]), 30, "Rationalization") \
         or ["_No `target_component` set in rationalization.jsonl — the component mapping is not agreed yet._\n"]
+    # Every layer is in the mapping or counted out of it: the review's report lost the orchestration and app
+    # layers silently because only rows with a target were listed (VEL-1836).
+    unmapped = Counter(r.get("kind") or "?" for r in rat if not r.get("target_component") and r.get("disposition") != "retire")
+    if mapped and unmapped:
+        md += [f"\n_No target component yet: {', '.join(f'{k} {n}' for k, n in sorted(unmapped.items()))} — "
+               "listed in §9 and the workbook, not mapped here._\n"]
 
     md += ["\n## 11. Recommendations, phased roadmap & cost estimate\n\n", A("roadmap"), "\n"]
     waves = defaultdict(list)
@@ -860,12 +975,9 @@ def build_md(regs, root, axis_c, suff_bad, author, built_with=None, intake="", n
 
     # ---------- Appendix ----------
     md += ["\n# Appendix\n", "\n## A. Evidence\n\n", md_text(root / "sufficiency.md") or "_sufficiency.md missing_\n"]
-    # pending = proposed in a run and not yet decided in registers/ (a merged record keeps its run copy)
-    decided = {f.stem: {rec_key(r) for r in read_jsonl(f)} for f in (root / "registers").glob("*.jsonl")}
-    pend = sum(1 for f in (root / "runs").glob("*/*.jsonl") for r in read_jsonl(f)
-               if r.get("status") == "extracted" and rec_key(r) not in decided.get(f.stem, set())) if (root / "runs").exists() else 0
     md += [f"\nEvery row in this report names its locator. Sources read: workbook tab *Sources*. "
-           f"Records still `extracted` (excluded unless --include-unreviewed): {pend}.\n"]
+           f"Proposals awaiting review (in a run, not yet decided or changed since the decision; excluded unless "
+           f"--include-unreviewed): {len(pending)}, of which changed since review: {len(changed)}.\n"]
     md += ["\n## B. Best-practice references\n\n"]
     refs = defaultdict(list)
     for recs in regs.values():

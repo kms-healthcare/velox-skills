@@ -414,3 +414,73 @@ with tempfile.TemporaryDirectory() as d:
     r = run(sections)
     assert "roadmap still names" not in r.stderr, r.stderr
 print("test_build answered: ok")
+
+# Changed proposals (VEL-1836): a run copy that differs from the copy a person decided on is pending and
+# counted "changed since review"; an identical one is not. The hash is the desktop's, byte for byte.
+sys.path.insert(0, str(HERE))
+from build_deliverables import record_hash  # noqa: E402
+DESKTOP = {"object_id": "obj-07", "name": "Kho dữ liệu — đơn hàng", "kind": "table", "disposition": "migrate", "wave": 1,
+           "score": 1.0, "ratio": 0.25, "criteria": {"used": True, "usage_window_days": 396, "complexity": None,
+           "z": {"b": 2, "a": [3, {"y": 1, "x": "\"q\"\n"}]}},
+           "evidence": [{"source_id": "src-1", "locator": "a.sql:1", "kind": "stated"}], "status": "extracted"}
+# recordHash(DESKTOP) from velox-delivery-desktop src/main/machine/discovery-records.ts, 2026-11-30
+assert record_hash(DESKTOP) == "c67e8c838113e541f3bbc559556f3036df1ec46d4ee207f3ee3f1416584717f1", record_hash(DESKTOP)
+# Numbers and strings JS writes differently from Python: 5e-05, 1e-07, an int past 2^53, -0.0, a lone surrogate.
+TRICKY = json.loads(r'{"a":0.00005,"b":1e-7,"c":1e21,"d":12345678901234567890,"e":-0.5,"f":123.456,"g":"x\ud800y",'
+                    r'"h":1.5e300,"i":-0.0,"j":100,"k":[2.50,3e-6]}')
+assert record_hash(TRICKY) == "facd714291ae2f71f7d79a7dde38f89277b824f0b6ada2df0f270afac4f8e371", record_hash(TRICKY)
+
+with tempfile.TemporaryDirectory() as d:
+    root = project(Path(d))
+    reg, run9, run10 = root / "registers", root / "runs" / "2026-11-20_run-9", root / "runs" / "2026-11-20_run-10"
+    row = lambda oid, disp, kind="table", **kw: {"object_id": oid, "name": f"N{oid}", "kind": kind, "disposition": disp,
+                                                "evidence": EV, "status": "extracted", **kw}
+    same, old = row("obj-1", "migrate"), row("obj-2", "migrate")
+    new = row("obj-2", "defer", notes="OQ-4 keeps it in the source")
+    write(run9 / "rationalization.jsonl", [same, old])
+    write(run10 / "rationalization.jsonl", [same, new])        # run-10 is the later run, though it sorts first by name
+    decided = lambda r: {**r, "status": "reviewed", "reviewed_by": "anna", "reviewed_hash": record_hash(r)}
+    write(reg / "rationalization.jsonl", [decided(same), decided(old),
+                                          {**row("obj-3", "convert", "procedure"), "status": "reviewed"},
+                                          {**row("obj-4", "repoint", "report"), "status": "reviewed"}])
+    md = build(root)
+    assert "Changed since review: 1" in md and "Nobj-2 (rationalization)" in md, md.split("## 9.")[1][:600]
+    assert "Nobj-1 (rationalization)" not in md, "an identical run copy is not a changed proposal"
+    assert "of which changed since review: 1" in md
+    nine = md.split("## 9.")[1].split("## 10.")[0]
+    assert "convert" in nine and "repoint" in nine, nine[:800]                 # workload and consumer words counted
+
+    write(run10 / "rationalization.jsonl", [same, old])
+    md = build(root)
+    assert "Changed since review" not in md and "of which changed since review: 0" in md
+
+    write(reg / "rationalization.jsonl", [{**decided(same), "target_component": "<catalog>.silver.a"},
+                                          {**row("obj-3", "convert", "procedure"), "status": "reviewed"},
+                                          {**row("obj-4", "repoint", "report"), "status": "reviewed"}])
+    ten = build(root).split("## 10.")[1].split("## 11.")[0]
+    assert "No target component yet: procedure 1, report 1" in ten, ten
+    # A run copy carrying a credential is never loaded by the desktop, so it is no proposal here.
+    leaky = row("obj-1", "defer", evidence=[{"source_id": "s", "locator": "a.py:1", "excerpt": "Password=Etl@2016!"}])
+    write(run10 / "rationalization.jsonl", [leaky, old])
+    md = build(root)
+    assert "Nobj-1 (rationalization)" not in md, "a credential-bearing copy is not a proposal"
+
+    # Scope's own findings count as the latest copy of a finding, as in the desktop.
+    f0 = rec("F-1", "extracted", severity="low", category="logic")
+    write(run10 / "findings.jsonl", [f0])
+    write(reg / "findings.jsonl", [{**f0, "status": "reviewed", "reviewed_hash": record_hash(f0)}])
+    (root / "scope").mkdir(exist_ok=True)
+    write(root / "scope" / "findings.jsonl", [{**f0, "severity": "high"}])
+    assert "X-F-1 (findings)" in build(root)
+
+    # A row with kind null and no target does not crash the mapping.
+    write(reg / "rationalization.jsonl", [{**decided(same), "target_component": "x"},
+                                          {**row("obj-5", "migrate"), "kind": None, "status": "reviewed"}])
+    assert "No target component yet: ? 1" in build(root).split("## 10.")[1]
+
+    # The draft takes run-10 over run-9, like the changed note does.
+    write(run9 / "rationalization.jsonl", [row("obj-9", "migrate")])
+    write(run10 / "rationalization.jsonl", [row("obj-9", "defer")])
+    nine = build(root, "--include-unreviewed").split("## 9.")[1].split("## 10.")[0]
+    assert next(l for l in nine.splitlines() if "Nobj-9" in l).count("defer") == 1, nine
+print("test_build changed: ok")
