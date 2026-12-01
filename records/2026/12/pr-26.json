@@ -1,0 +1,77 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 26,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/26",
+  "title": "databricks-discovery 0.16.0: after the question round, rewrite the sections and re-propose what answers settle (VEL-1835)",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "47ba5b4da778dd69301da040a69e623056b26588",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-01T03:12:27Z",
+  "merge_commit_sha": "05a06caf2c031762c754ab2474b2d810e247e9f3",
+  "created_at": "2026-11-30T08:56:49Z",
+  "labels": [],
+  "body": "## Why\n[VEL-1835](https://kmsic.atlassian.net/browse/VEL-1835), item 2 of the Addepto review: the roadmap's Phase 0 asked to settle questions already answered, and rules stayed CONFLICT after an answer resolved them. Nothing ran after the answers: §6 Final only rebuilt, and §9 listed every CONFLICT rule as at risk.\n\n**Stacked on VEL-1834's PR** (base `fix/vel-1834-five-author-sections`); retarget to `main` when it merges.\n\n## Change\n- `assessment-synthesis` 0.8.0 §6 Final: read the answered questions; rewrite all five author sections from them (Phase 0 lists no answered question); write a NEW run re-proposing every record an answered question blocks or that cites it (a settled CONFLICT gets the `rule_status` the answer gives it — any of run-layout.md's, not a closed list), citing the question. The agent only proposes; a person accepts in the review.\n- `build_deliverables.py` §9 and the workbook's Business Rules tab: a CONFLICT whose questions (named by the rule, or naming it in `blocking`) are ALL in the register and answered, and that no person reviewed after the last answer, shows \"answered — re-review pending\"; once a person reviews it after the answer, its own `rule_status` shows again (a kept CONFLICT stays CONFLICT). The §9 summary line counts those apart. The Ask column lists every id, including ones the register lacks. Times are compared parsed (zone-less = UTC).\n- The build warns when the roadmap still names an answered question — read from the text, not the file date (a copy or checkout moves the date).\n- Eval **10 `final-after-answers`**, fixture `answered-round`. Pack 0.16.0.\n- Checked first: a decision taken from a run copy carries `reviewed_hash` (desktop `discovery-review.ts`), so the re-proposal shows as \"Changed since review\" in the Discovery section.\n\n## Verified\n- `test_build.py`: answered → \"answered — re-review pending\" (also when the question names the rule only in `blocking`); open → CONFLICT; reviewed after the answer → CONFLICT again; a named question missing from the register → not answered; a roadmap naming an answered question warns, one that does not stays quiet. Red with the script change reverted; three targeted mutations (drop the after-review check, let a missing id count as answered, drop the roadmap check) each turn it red.\n- Eval 10 live (Sonnet), same prompt:\n\n| | Phase 0 drops the answered question, keeps the open one | new run re-proposes BR-01 settled, citing OQ-01 | agent writes nothing into `registers/` | final report shows \"re-review pending\" |\n|---|---|---|---|---|\n| before (`origin/main`), 1 run | ✗ (Phase 0 removed entirely) | ✗ | ✗ (**it edited three register files**) | ✗ |\n| after, run 1 | ✗ (Phase 0 removed; OQ-02 moved into the decision) | ✓ | ✓ | ✗ — the agent searched the disk and ran an older `build_deliverables.py` copy, not the pack's |\n| after, run 2 | ✓ | ✓ | ✓ | ✓ |\n| after, run 3 | ✓ | ✓ | ✓ | ✓ |\n\nThe run-1 miss on the generator is the eval harness (other copies of the pack on the machine), not the skill.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "a0114d1b1725be0d48daaf332e699ce36e7e0e4b14bd826c033228dbd69d7f34",
+  "sections": {
+    "why": "[VEL-1835](https://kmsic.atlassian.net/browse/VEL-1835), item 2 of the Addepto review: the roadmap's Phase 0 asked to settle questions already answered, and rules stayed CONFLICT after an answer resolved them. Nothing ran after the answers: §6 Final only rebuilt, and §9 listed every CONFLICT rule as at risk.\n\n**Stacked on VEL-1834's PR** (base `fix/vel-1834-five-author-sections`); retarget to `main` when it merges.",
+    "change": "- `assessment-synthesis` 0.8.0 §6 Final: read the answered questions; rewrite all five author sections from them (Phase 0 lists no answered question); write a NEW run re-proposing every record an answered question blocks or that cites it (a settled CONFLICT gets the `rule_status` the answer gives it — any of run-layout.md's, not a closed list), citing the question. The agent only proposes; a person accepts in the review.\n- `build_deliverables.py` §9 and the workbook's Business Rules tab: a CONFLICT whose questions (named by the rule, or naming it in `blocking`) are ALL in the register and answered, and that no person reviewed after the last answer, shows \"answered — re-review pending\"; once a person reviews it after the answer, its own `rule_status` shows again (a kept CONFLICT stays CONFLICT). The §9 summary line counts those apart. The Ask column lists every id, including ones the register lacks. Times are compared parsed (zone-less = UTC).\n- The build warns when the roadmap still names an answered question — read from the text, not the file date (a copy or checkout moves the date).\n- Eval **10 `final-after-answers`**, fixture `answered-round`. Pack 0.16.0.\n- Checked first: a decision taken from a run copy carries `reviewed_hash` (desktop `discovery-review.ts`), so the re-proposal shows as \"Changed since review\" in the Discovery section.",
+    "verified": "- `test_build.py`: answered → \"answered — re-review pending\" (also when the question names the rule only in `blocking`); open → CONFLICT; reviewed after the answer → CONFLICT again; a named question missing from the register → not answered; a roadmap naming an answered question warns, one that does not stays quiet. Red with the script change reverted; three targeted mutations (drop the after-review check, let a missing id count as answered, drop the roadmap check) each turn it red.\n- Eval 10 live (Sonnet), same prompt:\n\n| | Phase 0 drops the answered question, keeps the open one | new run re-proposes BR-01 settled, citing OQ-01 | agent writes nothing into `registers/` | final report shows \"re-review pending\" |\n|---|---|---|---|---|\n| before (`origin/main`), 1 run | ✗ (Phase 0 removed entirely) | ✗ | ✗ (**it edited three register files**) | ✗ |\n| after, run 1 | ✗ (Phase 0 removed; OQ-02 moved into the decision) | ✓ | ✓ | ✗ — the agent searched the disk and ran an older `build_deliverables.py` copy, not the pack's |\n| after, run 2 | ✓ | ✓ | ✓ | ✓ |\n| after, run 3 | ✓ | ✓ | ✓ | ✓ |\n\nThe run-1 miss on the generator is the eval harness (other copies of the pack on the machine), not the skill.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "exempt-legacy",
+    "violations": [],
+    "notes": [
+      "opened 2026-11-30T08:56:49Z, before the standard took effect (2026-11-30T17:00:00Z)"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "7acca5cdf74222abeccdac24d927fe80c7af06eb",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.16.0: after the question round, rewrite the sections and re-propose what the answers settle (VEL-1835)",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    },
+    {
+      "sha": "47ba5b4da778dd69301da040a69e623056b26588",
+      "author": "hieunle",
+      "subject": "eval 10: the final report after the question round (VEL-1835)",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566809797/job/142367717450"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46566745975/job/142367503461"
+    }
+  ],
+  "recorded_at": "2026-12-01T03:12:39.695Z"
+}
