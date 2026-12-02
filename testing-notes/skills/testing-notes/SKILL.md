@@ -2,7 +2,7 @@
 name: testing-notes
 description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, name the product impact areas (features or screens) and the scenarios QA should run again for each, and write them into the ticket's "Testing notes" field (a comment when the ticket has no such field). Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is taken from the PR title or branch, or inferred by searching Jira when they name none). Never transitions the ticket; the only field it writes is "Testing notes"."
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # RUNNING UNATTENDED
@@ -166,30 +166,35 @@ When this happens:
    done vs. not done; an unchecked "verification" group is worth one line.
 
 # STEP 4 — Name the impact areas
-An impact area is a FEATURE or SCREEN a tester would open, in the product's own words
-("Email Templates list", "Login"), never a layer or a path ("Frontend", "backend/"), and
-never one per action on the same screen (search, filter and paging of one list are ONE area).
-Most changes have one or two areas.
-Take the names from the ticket (components, labels, summary) and from what the diff changes
-for a user. One change can touch several areas; a change nobody can see (CI, config, tests
-only) is one line: "no user-facing impact".
+An impact area is a PLACE the developer touched, named so a tester knows where to look,
+in the product's own words: a control or behaviour on a screen ("Search box of the Email
+Templates list", "Status filter", "Paging", "Soft-deleted rows"), an endpoint
+("GET /email-templates/paging"), or a rule. Never a layer or a path ("Frontend",
+"backend/"). One screen usually has several areas: do NOT merge what the developer changed
+separately into one big "the list" area. Typically 3 to 6 areas.
+Take the names from the diff (what changes for a user or a caller) and from the ticket
+(components, labels, summary). A change nobody can see (CI, config, tests only) is one
+line: "no user-facing impact".
 Do not classify risk, do not recommend a test type, do not list files, and do not look for
 consumers outside the diff.
 
 # STEP 5 — Scenarios per impact area
-For each area, list ONLY what this merge changed for the tester: a scenario that is new or
-different since the test cases were written. Two sources:
+Under each area, put the scenarios that belong to THAT area and that this merge added or
+changed: the test cases. Sources:
 1. The tests repository the request names: read its folder test-cases/<KEY>/ (the case
-   file, whatever it is called) and the cases it marks Add / Update after the merge. List
-   those only, by the id the file writes, as "Add after merge" or "Update after merge"
-   (for an Update, say what changed). A case that is unchanged (Keep) is NOT listed, not
-   even as a count or a list of ids. Never write an id you did not read.
-2. No case covers a behaviour the change introduced: ONE line, labelled "new", based on the
+   file, whatever it is called) and take the cases it marks Add / Update after the merge.
+   Put each case under the ONE area it tests best (never the same case twice). Write its
+   id and its title exactly as the file writes them, and "Add" or "Update"; for an
+   Update, add what changed, taken from the case's own "What changed" line. A case that is
+   unchanged (Keep) is NOT listed, not even as a count or a list of ids. Never write an
+   id or a title you did not read.
+2. The change introduced a behaviour no case covers: ONE line under its area, labelled
+   "new", with the scenario in a sentence (what to do and what must hold), based on the
    ticket's acceptance criteria and the diff.
-A scenario is one line: what to do and what must hold. No steps, no test data, and no
-Auto / Manual label (the test-case PR carries it). At most about 10 lines in the whole
-block: when more changed, keep the ones a tester is most likely to get wrong and say how
-many more are in the test-case PR. Nothing changed: one line saying so.
+3. An area with no added or updated case and no new line: write it anyway, with the single
+   line "no case added or updated", so the tester still sees what was touched.
+No steps, no test data and no Auto / Manual label (the test-case PR carries them). Keep the
+whole block to what fits on one screen.
 
 # STEP 6 — Draft the Testing Notes
 Short on purpose. A field that needs scrolling is too long. Plain lines, no table.
@@ -197,12 +202,15 @@ Short on purpose. A field that needs scrolling is too long. Plain lines, no tabl
     Testing Notes · <KEY> · PR #<n> (<link>) · merge <short sha>
     Ticket: stated in the PR title | inferred: <KEY> '<summary>' because ...
 
-    Impact area: <feature or screen>
-      - <Add after merge | Update after merge | new> · <TC-id, none for new> · <scenario>
-    Impact area: <next, only if there is one>
-      - ...
+    Impact area: <where the developer touched>
+      - Add · <TC-id> · <case title>
+      - Update · <TC-id> · <case title> — changed: <what changed>
+      - new · <scenario sentence>
+    Impact area: <next>
+      - no case added or updated
+    ...
 
-    Draft test-case PR: <link>   (only when one exists)
+    Test-case PR: <link>   (only when one exists; say "merged" when it is)
 
 Nothing else: no table, no risk column, no noise list, no residual-risk or gap section.
 Say in one line anything the reader must know to trust it (a delta note, "diff not
