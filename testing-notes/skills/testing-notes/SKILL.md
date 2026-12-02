@@ -2,7 +2,7 @@
 name: testing-notes
 description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, name the product impact areas (features or screens) and the scenarios QA should run again for each, and write them into the ticket's "Testing notes" field (a comment when the ticket has no such field). Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is taken from the PR title or branch, or inferred by searching Jira when they name none). Never transitions the ticket; the only field it writes is "Testing notes"."
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
 ---
 
 # RUNNING UNATTENDED
@@ -188,10 +188,12 @@ changed: the test cases. Sources:
 1. The tests repository the request names: read its folder test-cases/<KEY>/ (the case
    file, whatever it is called) and take the cases it marks Add / Update after the merge.
    Put each case under the ONE area it tests best (never the same case twice). Write its
-   id and its title exactly as the file writes them, and "Add" or "Update"; for an
-   Update, add what changed, taken from the case's own "What changed" line. A case that is
-   unchanged (Keep) is NOT listed, not even as a count or a list of ids. Never write an
-   id or a title you did not read.
+   id exactly as the file writes it (that is what the tester looks the case up by) and
+   "Add" or "Update", then WHAT TO CHECK in your own short words, 10 words at most (the
+   case's title shortened, never its steps). For an Update, after a dash, 3 to 6 words on
+   what changed, taken from the case's own "What changed" line. A case that is unchanged
+   (Keep) is NOT listed, not even as a count or a list of ids. Never write an id you did
+   not read, and never change what a case checks when you shorten its title.
 2. The change introduced a behaviour no case covers: ONE line under its area, labelled
    "new", with the scenario in a sentence (what to do and what must hold), based on the
    ticket's acceptance criteria and the diff.
@@ -199,9 +201,11 @@ changed: the test cases. Sources:
    line "no case added or updated", so the tester still sees what was touched.
 Every scenario starts with its test type in square brackets, in place of a risk column:
 exactly one of the three, chosen like this, in this order:
-- [Exploratory] ONLY when the expected result is not settled: the case carries
-  `<per AC - TBD>`, asks to confirm with the product owner, or the acceptance criteria
-  leave the behaviour open. A new behaviour with a clear expected result is NOT exploratory.
+- [Exploratory] ONLY when what the tester must see is not settled: the behaviour itself
+  has no expected result in the acceptance criteria, or the case says its main expected
+  result is `<per AC - TBD>` or still to confirm with the product owner. A small open value
+  inside a case whose behaviour is clear (an unnamed parameter, a number to confirm) does
+  NOT make it exploratory, and neither does a new behaviour with a clear expected result.
 - [Integration] the scenario only holds if two parts work together: the screen and the
   endpoint it calls, an endpoint and the database or a shared contract (request/response
   shape, error code, schema).
@@ -220,8 +224,8 @@ Short on purpose. A field that needs scrolling is too long. Plain lines, no tabl
     Ticket: stated in the PR title | inferred: <KEY> '<summary>' because ...
 
     Impact area: <where the developer touched>
-      - [Regression] Add · <TC-id> · <case title>
-      - [Integration] Update · <TC-id> · <case title> — <3-6 words: what changed>
+      - [Regression] Add · <TC-id> · <what to check, 10 words at most>
+      - [Integration] Update · <TC-id> · <what to check, 10 words at most> — <3-6 words: what changed>
       - [Exploratory] new · <what to check>
     Impact area: <next>
       - no case added or updated
