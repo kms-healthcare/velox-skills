@@ -213,7 +213,9 @@ Write the draft into the ticket's "Testing notes" field (Step 1 found it) with
 `editJiraIssue`, setting that ONE field and nothing else. Send it in the form
 the field takes: a multi-line text field (a custom field of type textarea) takes
 ADF in Jira Cloud REST v3 (no Markdown or wiki markup; paragraphs and bullet lists
-only). If a plain string is what the tool accepts, send that; when one form is
+only). Every header line of the draft (the source line, "Ticket:", each "Impact area:",
+the test-case PR line) is its OWN paragraph, and each scenario is its own list item:
+one paragraph holding several lines runs them together in Jira. If a plain string is what the tool accepts, send that; when one form is
 refused, resend the other before using the fallback. After writing, read the issue back and confirm the field
 holds your text and rendered. If it did not, fix only that field.
 
