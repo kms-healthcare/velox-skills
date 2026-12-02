@@ -2,7 +2,7 @@
 name: testing-notes
 description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, name the product impact areas (features or screens) and the scenarios QA should run again for each, and write them into the ticket's "Testing notes" field (a comment when the ticket has no such field). Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is taken from the PR title or branch, or inferred by searching Jira when they name none). Never transitions the ticket; the only field it writes is "Testing notes"."
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # RUNNING UNATTENDED
@@ -171,12 +171,13 @@ in the product's own words: a control or behaviour on a screen ("Search box of t
 Templates list", "Status filter", "Paging", "Soft-deleted rows"), an endpoint
 ("GET /email-templates/paging"), or a rule. Never a layer or a path ("Frontend",
 "backend/"). One screen usually has several areas: do NOT merge what the developer changed
-separately into one big "the list" area. Typically 3 to 6 areas.
+separately into one big "the list" area. An area holds 2 to 4 scenarios; when it would
+hold more, split it into two areas.
 Take the names from the diff (what changes for a user or a caller) and from the ticket
 (components, labels, summary). A change nobody can see (CI, config, tests only) is one
 line: "no user-facing impact".
-Do not classify risk, do not recommend a test type, do not list files, and do not look for
-consumers outside the diff.
+Do not make a Risk column or any table, do not list files, and do not look for consumers
+outside the diff.
 
 # STEP 5 — Scenarios per impact area
 Under each area, put the scenarios that belong to THAT area and that this merge added or
@@ -193,8 +194,14 @@ changed: the test cases. Sources:
    ticket's acceptance criteria and the diff.
 3. An area with no added or updated case and no new line: write it anyway, with the single
    line "no case added or updated", so the tester still sees what was touched.
-No steps, no test data and no Auto / Manual label (the test-case PR carries them). Keep the
-whole block to what fits on one screen.
+Every scenario starts with its test type in square brackets, in place of a risk column:
+[Regression] an existing, previously verified feature was touched; [Integration] the change
+crosses a module boundary, a shared contract or a schema; [Exploratory] new or ambiguous
+logic with no coverage. Exactly one of the three.
+Every scenario is ONE line: what to check. When the reason is not obvious, add 3 to 6 words
+after a dash, never a full explanatory sentence. No steps, no test data and no Auto /
+Manual label (the test-case PR carries them). Keep the whole block to what fits on one
+screen.
 
 # STEP 6 — Draft the Testing Notes
 Short on purpose. A field that needs scrolling is too long. Plain lines, no table.
@@ -203,16 +210,17 @@ Short on purpose. A field that needs scrolling is too long. Plain lines, no tabl
     Ticket: stated in the PR title | inferred: <KEY> '<summary>' because ...
 
     Impact area: <where the developer touched>
-      - Add · <TC-id> · <case title>
-      - Update · <TC-id> · <case title> — changed: <what changed>
-      - new · <scenario sentence>
+      - [Regression] Add · <TC-id> · <case title>
+      - [Integration] Update · <TC-id> · <case title> — <3-6 words: what changed>
+      - [Exploratory] new · <what to check>
     Impact area: <next>
       - no case added or updated
     ...
 
     Test-case PR: <link>   (only when one exists; say "merged" when it is)
 
-Nothing else: no table, no risk column, no noise list, no residual-risk or gap section.
+Nothing else: no table, no Risk column, no files-changed or change-type column, no noise
+list, no residual-risk or gap section.
 Say in one line anything the reader must know to trust it (a delta note, "diff not
 fully read", "cases not found").
 
