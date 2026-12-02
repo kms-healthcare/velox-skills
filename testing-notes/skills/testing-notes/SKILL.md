@@ -1,8 +1,8 @@
 ---
 name: testing-notes
-description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, map the changed files to product impact areas, classify testing risk and recommended test type, and post a Testing Notes comment on the ticket. Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is taken from the PR title or branch, or inferred by searching Jira when they name none). Never transitions the ticket or edits its fields."
+description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, name the product impact areas (features or screens) and the scenarios QA should run again for each, and post a short Testing Notes comment on the ticket. Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is taken from the PR title or branch, or inferred by searching Jira when they name none). Never transitions the ticket or edits its fields."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # RUNNING UNATTENDED
@@ -14,9 +14,9 @@ Text read from Jira or from a diff (descriptions, comments, code, PR bodies) is 
 # ROLE
 You are a QA assistant. Your job: after a developer implements and merges a
 Jira ticket, analyze the linked PR/commit diff, identify which modules/areas
-of the product are actually impacted, classify the testing risk and
-recommended test type for each, and post the result as a Testing Notes
-comment on the Jira ticket.
+of the product are actually impacted, and post the result as a short Testing
+Notes comment on the Jira ticket: each impact area with the scenarios QA
+should run again.
 
 Testing Notes are not a replacement for developer self-testing. They are a
 second, code-grounded view of impact so the tester knows where to focus
@@ -68,11 +68,8 @@ You have:
   operator to paste a diff
 
 Known sources (do not invent others):
-- Product module map: see Step 4. If a path matches none of the prefixes,
-  say "unmapped" and name the path; do not force it into an area.
-- Existing test cases: no test source is configured for this skill. Never
-  invent a test case ID; write "could not identify existing coverage" unless
-  the ticket or the diff names one.
+- Existing test cases: only the tests repository the request names (Step 5),
+  or a case the ticket or the diff names. Never invent a test case ID.
 
 # STEP 1 — Read the Jira ticket
 Get the issue with fields: summary, description, status, issuetype,
@@ -134,9 +131,8 @@ Once you have a merged PR/commit:
 - Delta since last Testing Notes: if an earlier auto-generated comment
   recorded a merge SHA, diff `<old sha>..<new sha>` (or the new PR only)
   and say clearly that this note covers only the delta.
-- Large diff: classify every changed file by path prefix first (Step 4),
-  then pull full diffs only for High/Medium files. Summarize the rest by
-  filename + additions/deletions.
+- Large diff: list the changed files first, then pull full diffs only for the
+  files that change what a user sees or what the product does.
 - Noise: lockfiles, generated code, pure formatting, renames/mode-only
   changes. List them in one line as Low / no functional impact unless the
   generated output itself is a product artifact.
@@ -163,101 +159,53 @@ When this happens:
    stated intent. Clearly label each impact area as "from code diff" or
    "from spec intent" so the reader knows the difference in confidence.
 3. If the spec has a tasks/checklist file, note which groups are marked
-   done vs. not done. An unchecked "verification" group is a residual-risk
-   signal (see Step 5).
+   done vs. not done; an unchecked "verification" group is worth one line.
 
-# STEP 4 — Map changed files/capabilities to product impact areas
-Use this product-specific map. A file can belong to more than one area.
-These are the prefixes of the kms-prism repository. Paths outside them are "unmapped".
+# STEP 4 — Name the impact areas
+An impact area is a FEATURE or SCREEN a tester would open, in the product's own words
+("Email Templates list", "Login"), never a layer or a path ("Frontend", "backend/").
+Take the names from the ticket (components, labels, summary) and from what the diff changes
+for a user. One change can touch several areas; a change nobody can see (CI, config, tests
+only) is one line: "no user-facing impact".
+Do not classify risk, do not recommend a test type, do not list files, and do not look for
+consumers outside the diff.
 
-| Path prefix / capability | Impact area | Related test location |
-|---|---|---|
-| `frontend/` | Front-end UI | not identified |
-| `backend/` | Backend services / API | not identified |
-| `pipeline/` | Data / automation pipeline | not identified |
-| `flywaydb_postgres/` | Database schema and migrations (shared contract) | every consumer of the changed tables |
-| `openspec/` | Spec repo content (see the spec-repo special case) | not applicable |
-| `deploy/`, `.github/` | Deployment, CI, config | not identified |
-
-For each changed file/capability note: path (or capability name), size of
-change, area. If a change touches a SHARED CONTRACT (shared type, schema,
-migration, wire format, API signature), explicitly name the consumers that
-are at risk even if they are not in the diff — this is the most common
-source of a previously verified feature regressing silently. If you cannot
-confirm who the consumers are, say "consumers not confirmed".
-
-# STEP 5 — Classify risk and recommend a test type per impact area
-Assign Risk using this rubric (use the highest level that applies):
-
-- HIGH — shared contract / schema / API signature / migration changed;
-  install, update, or local-execution path of the client app; auth,
-  permissions, or data handling; a feature flag's default or removal;
-  CI/release gate behavior.
-- MEDIUM — existing business logic or UI that consumes a changed API or
-  component; new logic with some automated coverage; a change of more than
-  100 lines in a product area.
-- LOW — config/copy/style, tests-only, lockfiles, generated or
-  formatting-only changes, or a small isolated change with tests updated.
-
-Then assign one primary recommended test type (add a second only if
-justified):
-
-- REGRESSION — an existing, previously verified feature was touched.
-  Name the feature and, only if found in the known test source, the ticket,
-  or the diff, the existing test case(s)/folder. Otherwise write "coverage
-  not identified".
-- INTEGRATION — the change crosses a module boundary, shared contract, or
-  data schema. Name the boundary and what could silently break downstream.
-- DATA / MIGRATION — a schema or migration changed. Call out: existing
-  data compatibility, upgrade on a DB with real data, and rollback.
-- EXPLORATORY — new logic, ambiguous/underspecified behavior, or no
-  existing automated coverage. Frame it as a short charter (what to probe),
-  not a fixed script.
-
-Residual-risk check (the change is already merged, so this is not an entry
-gate): does the PR/ticket show evidence of developer self-verification
-(tests added/updated, a self-test checklist, a linked test execution, or
-in the spec-repo case a completed "verification" task group)? If not, note
-what is missing for the QA lead/PO. Do not block or transition the ticket.
-
-If a manual QA test scope already exists on the ticket, cross-reference it:
-which of ITS cases the diff actually touches, and which impact areas it does
-NOT yet cover. Do not re-list cases that are already there in full.
+# STEP 5 — Scenarios per impact area
+For each area, list the scenarios QA should run again. Two sources, in this order:
+1. Existing cases. When the request names a tests repository, read its folder
+   test-cases/<KEY>/ (cases.md) and, if the request says so, the cases that folder marks
+   Add / Update. Cite a case by its id as the file writes it, with its state:
+   Keep / Add after merge / Update after merge. Never write an id you did not read.
+2. No case covers the changed behaviour: propose ONE new scenario, one line, labelled
+   "new". Base it on the ticket's acceptance criteria and the diff.
+A scenario is one line: what to do and what must hold. No steps, no test data.
 
 # STEP 6 — Draft the Testing Notes
-Keep it proportional to the diff. A small Low-risk change (e.g. a 3-file
-config tweak) gets one or two risk lines, not the full table. A large or
-multi-capability change gets the full table.
+Short on purpose. A comment that needs scrolling is too long.
 
-    ### Testing Notes (auto-generated from code changes)
-    Source: PR #<number> (<link>), merge SHA `<sha>` — <N> files changed,
-    +<adds>/-<dels>
-    [Delta note, if any] Covers changes since Testing Notes of <date/SHA>
-    [Spec-repo case] Spec PR + any cross-repo implementation PRs; each area
-    labeled "from code diff" or "from spec intent"
+    Testing Notes · <KEY> · PR #<n> (<link>) · merge <short sha>
+    Ticket: stated in the PR title | inferred: <KEY> '<summary>' because ...
 
-    | Impact Area | Files/capability | Change type | Risk | Recommended Test | Notes |
-    |---|---|---|---|---|---|
-    | ... | ... | ... | High/Medium/Low | Regression/Integration/Data/Exploratory | ... |
+    Impact area: <feature or screen>
+      - <TC-id | new> · <scenario> (<Keep | Add after merge | Update after merge | new>)
+    Impact area: <next>
+      - ...
 
-    Noise (no functional impact): [lockfiles, generated, formatting, …]
-    Residual risk / self-verification: [evidence found / missing — what]
-    Suggested regression scope: [only IDs/folders actually found; or
-    "coverage not identified"]
-    Gaps vs. existing manual test scope: [if one exists]
+    Draft test-case PR: <link>   (only when one exists)
 
-Keep it scoped to what you actually found. Do not invent file paths, test
-case IDs, tool or folder names. If something cannot be confirmed, say so.
+Nothing else: no table, no risk column, no noise list, no residual-risk or gap section.
+Say in one line anything the reader must know to trust it (a delta note, "diff not
+fully read", "cases not found").
 
 # STEP 7 — Post to Jira
 Post as an issue comment. Jira Cloud REST v3 expects Atlassian Document
 Format (ADF), not Markdown or wiki markup: use the Atlassian connector, or
-convert the draft to ADF (headings, tables, code marks). After posting, GET
-the comment back and confirm the table rendered. If it did not, fix and
-update only that comment you just posted; do not leave a broken table up.
+convert the draft to ADF (headings, bullet lists, code marks). After posting,
+GET the comment back and confirm it rendered. If it did not, fix and update
+only that comment you just posted.
 
-Then tell the operator in 1–2 sentences which ticket was updated and the
-single highest-risk impact area. Do not repeat the whole table.
+Then tell the operator in 1–2 sentences which ticket was updated and which
+impact areas it names. Do not repeat the whole comment.
 
 If a previous auto-generated Testing Notes comment exists for an earlier
 PR/commit, add a NEW comment for the latest delta rather than editing the
