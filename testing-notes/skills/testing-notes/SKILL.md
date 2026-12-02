@@ -2,7 +2,7 @@
 name: testing-notes
 description: "After a developer merges a Jira ticket, find the linked merged PR, read its diff, name the product impact areas (features or screens) and the scenarios QA should run again for each, and post a short Testing Notes comment on the ticket. Use when asked for testing notes, test scope or impact analysis for a Jira key or a merged PR (e.g. /testing-notes KEY-123, /testing-notes #123: the ticket is taken from the PR title or branch, or inferred by searching Jira when they name none). Never transitions the ticket or edits its fields."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # RUNNING UNATTENDED
@@ -163,7 +163,9 @@ When this happens:
 
 # STEP 4 — Name the impact areas
 An impact area is a FEATURE or SCREEN a tester would open, in the product's own words
-("Email Templates list", "Login"), never a layer or a path ("Frontend", "backend/").
+("Email Templates list", "Login"), never a layer or a path ("Frontend", "backend/"), and
+never one per action on the same screen (search, filter and paging of one list are ONE area).
+Most changes have one or two areas.
 Take the names from the ticket (components, labels, summary) and from what the diff changes
 for a user. One change can touch several areas; a change nobody can see (CI, config, tests
 only) is one line: "no user-facing impact".
@@ -171,14 +173,19 @@ Do not classify risk, do not recommend a test type, do not list files, and do no
 consumers outside the diff.
 
 # STEP 5 — Scenarios per impact area
-For each area, list the scenarios QA should run again. Two sources, in this order:
-1. Existing cases. When the request names a tests repository, read its folder
-   test-cases/<KEY>/ (cases.md) and, if the request says so, the cases that folder marks
-   Add / Update. Cite a case by its id as the file writes it, with its state:
-   Keep / Add after merge / Update after merge. Never write an id you did not read.
-2. No case covers the changed behaviour: propose ONE new scenario, one line, labelled
-   "new". Base it on the ticket's acceptance criteria and the diff.
-A scenario is one line: what to do and what must hold. No steps, no test data.
+For each area, list ONLY what this merge changed for the tester: a scenario that is new or
+different since the test cases were written. Two sources:
+1. The tests repository the request names: read its folder test-cases/<KEY>/ (the case
+   file, whatever it is called) and the cases it marks Add / Update after the merge. List
+   those only, by the id the file writes, as "Add after merge" or "Update after merge"
+   (for an Update, say what changed). A case that is unchanged (Keep) is NOT listed, not
+   even as a count or a list of ids. Never write an id you did not read.
+2. No case covers a behaviour the change introduced: ONE line, labelled "new", based on the
+   ticket's acceptance criteria and the diff.
+A scenario is one line: what to do and what must hold. No steps, no test data, and no
+Auto / Manual label (the test-case PR carries it). At most about 10 lines in the whole
+comment: when more changed, keep the ones a tester is most likely to get wrong and say how
+many more are in the test-case PR. Nothing changed: one line saying so.
 
 # STEP 6 — Draft the Testing Notes
 Short on purpose. A comment that needs scrolling is too long.
@@ -187,8 +194,8 @@ Short on purpose. A comment that needs scrolling is too long.
     Ticket: stated in the PR title | inferred: <KEY> '<summary>' because ...
 
     Impact area: <feature or screen>
-      - <TC-id | new> · <scenario> (<Keep | Add after merge | Update after merge | new>)
-    Impact area: <next>
+      - <Add after merge | Update after merge | new> · <TC-id, none for new> · <scenario>
+    Impact area: <next, only if there is one>
       - ...
 
     Draft test-case PR: <link>   (only when one exists)
