@@ -1,0 +1,270 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 30,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/30",
+  "title": "testing-notes: impact areas with Add/Update scenarios, written to the Testing Notes field",
+  "author": "hoangkhanhnguyen-kms",
+  "base": "main",
+  "head_sha": "1f9ebddff005832a3a3a48fe6a32c931bf4c2f40",
+  "merged": true,
+  "merged_by": "hoangkhanhnguyen-kms",
+  "merged_at": "2026-12-02T09:00:34Z",
+  "merge_commit_sha": "e5924fa2fe5c55321728cb2120fcd78ba46410f1",
+  "created_at": "2026-12-02T09:00:23Z",
+  "labels": [],
+  "body": "Reworks the testing-notes skill: impact areas with 2-4 scenarios each, only the cases the merge adds or updates (read from the test-case PR, open or merged), written to the Jira Testing Notes field as ADF.",
+  "body_sha256": "6ae624ebb60ecbd8046b2c0d2352af1ec4ed352b568d94c92b26e3a23748bb9f",
+  "sections": {},
+  "verdict": {
+    "status": "fail",
+    "violations": [
+      {
+        "rule": "ai-assisted",
+        "subject": "commit 6466bb8",
+        "message": "AI-Assisted: yes|no is missing",
+        "fix": "Add `AI-Assisted: yes` or `AI-Assisted: no`."
+      },
+      {
+        "rule": "ai-assisted",
+        "subject": "commit c0d7bc2",
+        "message": "AI-Assisted: yes|no is missing",
+        "fix": "Add `AI-Assisted: yes` or `AI-Assisted: no`."
+      },
+      {
+        "rule": "ai-assisted",
+        "subject": "commit a86d202",
+        "message": "AI-Assisted: yes|no is missing",
+        "fix": "Add `AI-Assisted: yes` or `AI-Assisted: no`."
+      },
+      {
+        "rule": "ai-assisted",
+        "subject": "commit c3f4e1f",
+        "message": "AI-Assisted: yes|no is missing",
+        "fix": "Add `AI-Assisted: yes` or `AI-Assisted: no`."
+      },
+      {
+        "rule": "pr-section",
+        "subject": "PR section \"Summary\"",
+        "message": "missing or empty",
+        "fix": "Fill in \"## Summary\" in the PR description."
+      },
+      {
+        "rule": "pr-section",
+        "subject": "PR section \"Evidence\"",
+        "message": "missing or empty",
+        "fix": "Fill in \"## Evidence\" in the PR description."
+      },
+      {
+        "rule": "pr-section",
+        "subject": "PR section \"AI involvement\"",
+        "message": "missing or empty",
+        "fix": "Fill in \"## AI involvement\" in the PR description."
+      },
+      {
+        "rule": "pr-section",
+        "subject": "PR section \"Drift\"",
+        "message": "missing or empty",
+        "fix": "Fill in \"## Drift\" in the PR description."
+      },
+      {
+        "rule": "refs",
+        "subject": "PR description",
+        "message": "no `Refs:` line",
+        "fix": "Add `Refs: <ticket id>` or `Refs: none — <why there is no ticket>`."
+      }
+    ],
+    "notes": [
+      "commits declare AI assistance; consider the `agent-authored` label"
+    ]
+  },
+  "ai": {
+    "assisted": null,
+    "tools": [],
+    "models": []
+  },
+  "commits": [
+    {
+      "sha": "6466bb869463c55f13914826c2516b8a24d7a6e9",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: post-merge Testing Notes skill for Jira tickets",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "c0d7bc205868dffe9e1784a8b7359f0d40dd346a",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: accept a merged PR, read the ticket from its title",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "a86d202f15cc57524dc01a206af00cce58be019f",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: infer the ticket from the PR when no key is named",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "c3f4e1fd1bde70692c782c675fc5d027c23f2e3c",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: read the PR through the GitHub app, not gh",
+      "ai_assisted": null,
+      "ai_tool": [],
+      "ai_model": [],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "ed6b50e94da02da4b7535e6014602a829a2540a1",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: impact areas and scenarios only, no risk table",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "30446fbb14169120baa572b1c1b0e5e0f19d2bb0",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: list only the cases the merge changed",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "cd2f8c0a42eff2e2c82db503b93c5746dcf917d3",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: write into the ticket's Testing notes field",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "3c4ba6936272a25768b24568827342ccdb3223c7",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: a textarea field takes ADF, retry the other form before falling back",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "4e784080ae8cb8758d1f833aef5fe75b6656f689",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: one ADF paragraph per header line",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "d01d4f3501aa52ebb4c2b1543e76e8a0382b155a",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: small impact areas, each with its added and updated cases",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "618a03ed01788b26a15f7f31819a15522eb17fe1",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: test type tag per scenario, 2-4 scenarios per area",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "87b9cb9e0d1be99c1e4737e7c7b5909ee9caecfd",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: stricter test-type rule, merge one-scenario areas",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "1f9ebddff005832a3a3a48fe6a32c931bf4c2f40",
+      "author": "hoangkhanhnguyen-kms",
+      "subject": "testing-notes: shorten scenario lines, narrow the exploratory tag",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-sonnet-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46846702012/job/143340719245"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/46846669497/job/143340614181"
+    }
+  ],
+  "recorded_at": "2026-12-02T09:00:47.490Z"
+}
