@@ -66,8 +66,10 @@ To use it in Velox, an admin does two things on the control plane:
 
    ```
    When you run the `test-generation` skill, load the `velox-test-generation-checkpoint` skill
-   (`load_skill`) right after `cases.md` is written, and follow it before the Cases review: its tag
-   and score open the Cases review card.
+   (`load_skill`) with it, and follow it on every version of `cases.md`, right after the file is
+   written: in every run, also when the member asks for the files only, or no review or apply
+   follows. Its checkpoint line (`Checkpoint: <tag> (<score>/100)`) is on the Cases review card and
+   is the first line of the reply that shares `cases.md`.
 
    In a run nobody attends (a schedule), apply only when the checkpoint's tag is `test-gen-ready`;
    with any other tag, `cases.md` is the result and the report names the tag and who acts. This
@@ -78,6 +80,7 @@ To use it in Velox, an admin does two things on the control plane:
    report) and do not apply unattended.
    ```
 
+Velox loads a team's published skills only where the team's policy allows imported apps.
 `velox run chat` loads a team's skills but not its rules: a command-line run works the checkpoint
 only when its prompt names the skill.
 
