@@ -1,5 +1,5 @@
 {
   "name": "test-generation-checkpoint",
   "version": "0.1.0",
-  "description": "After Velox's test-generation skill writes cases.md, scripts/checkpoint.py tags whether a person must look at the cases before they are relied on, and who: a hard trigger or a 0-100 tgq_score in three bands, written to checkpoint.md. Every threshold is a setting a rule changes."
+  "description": "After Velox's test-generation skill writes cases.md, classify whether a person must look at the cases before they are relied on, and who: a hard trigger or a 0-100 tgq_score in three bands, read by meaning in any language and recorded in checkpoint.md. Every threshold is a setting a rule changes."
 }
