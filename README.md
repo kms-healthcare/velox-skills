@@ -42,6 +42,50 @@ report and the workbook are the deliverables. Exactly one report is produced, an
 
 Skills are written in English. Artifacts are produced in the user's working language.
 
+### `test-generation-checkpoint`
+
+One skill, `velox-test-generation-checkpoint`, for the test cases Velox's built-in `test-generation`
+skill writes. Right after `cases.md` is written, it gives the tag that says whether a person must
+look at the cases before they are relied on, and who: a hard trigger (`po-adjustment`,
+`risk-escalation`, `blocked-access`), else a 0–100 `tgq_score` banded into `test-gen-ready`,
+`tester-review` or `test-gen-rework`. It records the tag in `checkpoint.md`, puts it on the Cases
+review card, and lets an unattended run apply only on `test-gen-ready`. Every threshold is a
+setting a rule changes, item by item.
+
+`scripts/checkpoint.py` (Python 3.8+, standard library only) decides the tag and writes the
+record; the agent writes only the facts of the run (what it read, what it could not, which
+readings stay open). Tests: `python3 test_checkpoint.py` (or `python -m pytest -q`) in that
+`scripts/` folder.
+
+Velox clones a team's skills into the app's own data folder, and its command guard treats a
+command naming that folder as a credential read: an attended run asks the member once per run of
+the script, and an unattended run (a schedule) is refused, so its checkpoint is `not run` and
+nothing is applied. The command line clones outside that folder and is not affected.
+
+To use it in Velox, an admin does two things on the control plane:
+
+1. Publishes the skills repo: `https://github.com/kms-healthcare/velox-skills.git`, ref `main`,
+   folder `test-generation-checkpoint`.
+2. Adds a team rule, tagged **Chat** (no app tag, so it is in the prompt before `cases.md` is
+   written), with Enforce on so a member's own rule cannot skip it:
+
+   ```
+   When you run the `test-generation` skill, load the `velox-test-generation-checkpoint` skill
+   (`load_skill`) right after `cases.md` is written, and follow it before the Cases review: its tag
+   and score open the Cases review card.
+
+   In a run nobody attends (a schedule), apply only when the checkpoint's tag is `test-gen-ready`;
+   with any other tag, `cases.md` is the result and the report names the tag and who acts. This
+   rule never allows an apply by itself: an unattended apply still needs a rule that says the run
+   may apply.
+
+   If that skill cannot be loaded, say so on the Cases review card (in an unattended run, in the
+   report) and do not apply unattended.
+   ```
+
+`velox run chat` loads a team's skills but not its rules: a command-line run works the checkpoint
+only when its prompt names the skill.
+
 ## Repository layout
 
 ```
