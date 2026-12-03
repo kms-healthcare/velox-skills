@@ -1,0 +1,81 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 32,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/32",
+  "title": "databricks-discovery 0.19.0: cost-performance findings carry their FinOps Framework place",
+  "author": "thuyhoang-kms",
+  "base": "main",
+  "head_sha": "17b522cb970cd5603c1ed6eacf30a04f784294b9",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-03T02:20:45Z",
+  "merge_commit_sha": "1c13348fa480f825949fde85ea55ddcca61a28a2",
+  "created_at": "2026-12-03T01:46:44Z",
+  "labels": [
+    "agent-authored"
+  ],
+  "body": "## Summary\n\n**databricks-discovery 0.19.0.** `cost-performance` findings now carry their place in the FinOps Foundation framework. This matches what the Velox desktop's new FinOps dashboard shows (kms-healthcare/velox-delivery-desktop#978).\n\n- **cost-performance 0.2.0**\n  - Every finding carries three new fields:\n    - `finops_domain`: understand, value, optimize or manage.\n    - `finops_capability`.\n    - `lever`: usage, rate or architecture, and only on optimize findings.\n  - A table maps each rule to its domain, capability and lever.\n  - New rules use the dashboard's own thresholds:\n    - always-on product;\n    - spike days, with the product that drove them;\n    - idle warehouse;\n    - expensive run;\n    - deleted job still billed.\n  - Unit costs are recorded as Unit Economics facts.\n  - Commitment (DBCU) readiness is a rate lever, raised only when spend is steady, and never with a saving taken from a price sheet.\n  - Allocation, ownership and budgets are open questions, because the saved views carry no tags, owners or budgets.\n- **discovery-intake 0.8.0:** `write_records.py` rejects:\n  - a domain or lever outside the allowed lists;\n  - a lever on a finding outside the optimize domain;\n  - an empty capability.\n\n  `run-layout.md` documents the three fields.\n- **assessment-synthesis 0.11.0:** report §8a groups findings by domain, in the framework's order, then \"Not classified\". It adds Capability and Lever columns.\n- **README:** the cost-performance row mentions the new fields.\n\nOlder records without the fields still pass, and are shown under \"Not classified\".\n\n**Why upstream:** this was first written in the desktop's synced copy (`resources/skills/databricks-discovery/`, in kms-healthcare/velox-delivery-desktop#978). That copy is generated from this repo by `scripts/sync-velox-skills.mjs`. The next sync would have wiped the change, and the desktop's `VERSION` file said 0.19.0 next to the 0.18.0 commit hash. This PR is the upstream change that copy should come from. Once it merges, the desktop runs the sync, and its `VERSION` points at the merge commit.\n\nRefs: none (no ticket; follow-up to the FinOps dashboard, kms-healthcare/velox-delivery-desktop#978)\n\n## Evidence\n\n- **Same starting point:** each of the 8 changed files, as the desktop had it before the change, is byte-identical to `3d6c392` (0.18.0). Copying the desktop's version over therefore can't undo anything that was upstream.\n- **Tests:** the loop from `CLAUDE.md` (`uv run --with pytest --with openpyxl python -m pytest -q` in each skill's `scripts`):\n  - discovery-intake: 11 passed;\n  - legacy-etl-archaeology: 30 passed;\n  - security-posture: 13 passed;\n  - assessment-synthesis: `python test_build.py`, which is a plain script rather than pytest, exits 0. It checks the grouping by domain.\n- **Sync check:** `node scripts/sync-velox-skills.mjs ../velox-skills` was run in the desktop repo from this branch. It changed only:\n  - the `VERSION` hash;\n  - the `metadata.version` lines of discovery-intake and assessment-synthesis, which this PR bumps and the desktop copy had not.\n\n  Every other file came out byte-identical, so the desktop copy and this PR match. I then undid that trial sync; the desktop syncs again from the merge commit.\n- **Not run:** the `evals/evals.json` case `cost-performance-not-migration`. It tests intake classification, which this PR does not change, and it needs a model run.\n\n## AI involvement\n\nAI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5\n\n## Drift\n\nThe FinOps fields are new to the finding schema. Nothing in velox-spec describes them yet.\n\n## Reviewer notes\n\n- **Thresholds:** the rule thresholds are copied from the desktop's `finops-scorecard.ts`. If either side changes them, change both together.\n- **Steady spend:** commitment readiness reuses the always-on test (billed on at least 90% of days, at least 80% of days within ±10% of the median, no spike day). The dashboard has no rule of its own for it.\n- **Lever check:** `write_records.py` refuses a lever outside optimize. The desktop reader only checks each field's own values.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "b583e18f08d475d09cca27e92a1744c31b8e1e3bfc4c79b810ba872da8764a32",
+  "sections": {
+    "summary": "**databricks-discovery 0.19.0.** `cost-performance` findings now carry their place in the FinOps Foundation framework. This matches what the Velox desktop's new FinOps dashboard shows (kms-healthcare/velox-delivery-desktop#978).\n\n- **cost-performance 0.2.0**\n  - Every finding carries three new fields:\n    - `finops_domain`: understand, value, optimize or manage.\n    - `finops_capability`.\n    - `lever`: usage, rate or architecture, and only on optimize findings.\n  - A table maps each rule to its domain, capability and lever.\n  - New rules use the dashboard's own thresholds:\n    - always-on product;\n    - spike days, with the product that drove them;\n    - idle warehouse;\n    - expensive run;\n    - deleted job still billed.\n  - Unit costs are recorded as Unit Economics facts.\n  - Commitment (DBCU) readiness is a rate lever, raised only when spend is steady, and never with a saving taken from a price sheet.\n  - Allocation, ownership and budgets are open questions, because the saved views carry no tags, owners or budgets.\n- **discovery-intake 0.8.0:** `write_records.py` rejects:\n  - a domain or lever outside the allowed lists;\n  - a lever on a finding outside the optimize domain;\n  - an empty capability.\n\n  `run-layout.md` documents the three fields.\n- **assessment-synthesis 0.11.0:** report §8a groups findings by domain, in the framework's order, then \"Not classified\". It adds Capability and Lever columns.\n- **README:** the cost-performance row mentions the new fields.\n\nOlder records without the fields still pass, and are shown under \"Not classified\".\n\n**Why upstream:** this was first written in the desktop's synced copy (`resources/skills/databricks-discovery/`, in kms-healthcare/velox-delivery-desktop#978). That copy is generated from this repo by `scripts/sync-velox-skills.mjs`. The next sync would have wiped the change, and the desktop's `VERSION` file said 0.19.0 next to the 0.18.0 commit hash. This PR is the upstream change that copy should come from. Once it merges, the desktop runs the sync, and its `VERSION` points at the merge commit.\n\nRefs: none (no ticket; follow-up to the FinOps dashboard, kms-healthcare/velox-delivery-desktop#978)",
+    "evidence": "- **Same starting point:** each of the 8 changed files, as the desktop had it before the change, is byte-identical to `3d6c392` (0.18.0). Copying the desktop's version over therefore can't undo anything that was upstream.\n- **Tests:** the loop from `CLAUDE.md` (`uv run --with pytest --with openpyxl python -m pytest -q` in each skill's `scripts`):\n  - discovery-intake: 11 passed;\n  - legacy-etl-archaeology: 30 passed;\n  - security-posture: 13 passed;\n  - assessment-synthesis: `python test_build.py`, which is a plain script rather than pytest, exits 0. It checks the grouping by domain.\n- **Sync check:** `node scripts/sync-velox-skills.mjs ../velox-skills` was run in the desktop repo from this branch. It changed only:\n  - the `VERSION` hash;\n  - the `metadata.version` lines of discovery-intake and assessment-synthesis, which this PR bumps and the desktop copy had not.\n\n  Every other file came out byte-identical, so the desktop copy and this PR match. I then undid that trial sync; the desktop syncs again from the merge commit.\n- **Not run:** the `evals/evals.json` case `cost-performance-not-migration`. It tests intake classification, which this PR does not change, and it needs a model run.",
+    "ai involvement": "AI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5",
+    "drift": "The FinOps fields are new to the finding schema. Nothing in velox-spec describes them yet.",
+    "reviewer notes": "- **Thresholds:** the rule thresholds are copied from the desktop's `finops-scorecard.ts`. If either side changes them, change both together.\n- **Steady spend:** commitment readiness reuses the always-on test (billed on at least 90% of days, at least 80% of days within ±10% of the median, no spike day). The dashboard has no rule of its own for it.\n- **Lever check:** `write_records.py` refuses a lever outside optimize. The desktop reader only checks each field's own values.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "pass",
+    "violations": [],
+    "notes": []
+  },
+  "ai": {
+    "assisted": true,
+    "tools": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "17b522cb970cd5603c1ed6eacf30a04f784294b9",
+      "author": "thuyhoang-kms",
+      "subject": "databricks-discovery 0.19.0: cost-performance findings carry their FinOps Framework place",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-opus-5-5"
+      ],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47018952502/job/143955491229"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47014376616/job/143940046502"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47014374644/job/143940036740"
+    }
+  ],
+  "recorded_at": "2026-12-03T02:20:56.794Z"
+}
