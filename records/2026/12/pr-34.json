@@ -1,0 +1,81 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 34,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/34",
+  "title": "databricks-discovery 0.20.0: plain asks — a short Ask for per source, wording a reviewer reads",
+  "author": "hieunle",
+  "base": "main",
+  "head_sha": "e078c77b2576c01c8d5f27869278eb18753c2542",
+  "merged": true,
+  "merged_by": "hieunle",
+  "merged_at": "2026-12-03T15:05:45Z",
+  "merge_commit_sha": "fda89eadfeb4c6967cff2ae97c09f76e1414520d",
+  "created_at": "2026-12-03T14:40:56Z",
+  "labels": [
+    "agent-authored"
+  ],
+  "body": "## Summary\n\ndatabricks-discovery 0.20.0. The Assess step's asks were hard to read: `source_request.md` had no short \"what to ask for\" per source, and `sufficiency.md` cells read like field names and code. This version:\n\n- adds an **Ask for** column to `source_request.md` (≤ 40 characters, plain words) and names the **Client owner** as a role, so the desktop can group the asks by who holds them;\n- adds \"Words a reviewer reads\" to `run-layout.md`: a full sentence in \"If missing\", record ids last in parentheses, no code in cells, numbers/ids/columns and ✅⚠️❌ kept exactly;\n- makes each `## architecture` bullet open with a bold topic and one plain sentence.\n\ndiscovery-intake 0.9.0, assessment-synthesis 0.12.0. The desktop side reads it in velox-delivery-desktop `assess-plain-asks` and still reads the old shape (no Ask for column).\n\nRefs: none — follow-up to the Assess step review on the Tetra pilot; the spec is the velox-spec change `databricks-assess-plain-asks`.\n\n## Evidence\n\nThree real runs on Tetra (Synapse) through the desktop with this pack synced, claude-opus-5-5, recommended answers ($8.08 / $8.78 / $7.75):\n\n| Check | r1 | r2 | r3 |\n| --- | --- | --- | --- |\n| Ask for + Client owner columns written | ✅ | ✅ | ✅ |\n| Every Ask for ≤ 40 chars, no code | ✅ 18 rows | ✅ 21 rows | ✅ 17 rows |\n| No backticks in \"If missing\" | ✅ | ✅ | ✅ |\n| Ids only at the end of \"If missing\" | ✅ | ✅ | ✅ |\n| Architecture bullets open with a bold topic | ✅ 9 | ✅ 13 | ✅ 8 |\n\nExamples written by the runs: \"Databricks workspace, read-only\", \"How the warehouse tables are fed\", \"Live trigger list and state\".\nPack tests: the pytest files via `uvx pytest`, `test_build.py` with python3 — green.\n\n## AI involvement\n\nAI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5\n\n## Drift\n\nRun 1 wrote the intake level as a heading (\"## Assessment level — …\") rather than \"Level: …\"; the desktop's reader was widened for it (desktop PR), the pack text is unchanged on that point.\n\n## Reviewer notes\n\nWording rules are prompt text — the three runs are the measurement, not a guarantee. Numbers, ids and table columns are meant to be untouched; look hardest at `run-layout.md`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+  "body_sha256": "1063a0df7ee8495dec2e9465591a155ba89f1fafcbd213fe68a3e65bebfce0b8",
+  "sections": {
+    "summary": "databricks-discovery 0.20.0. The Assess step's asks were hard to read: `source_request.md` had no short \"what to ask for\" per source, and `sufficiency.md` cells read like field names and code. This version:\n\n- adds an **Ask for** column to `source_request.md` (≤ 40 characters, plain words) and names the **Client owner** as a role, so the desktop can group the asks by who holds them;\n- adds \"Words a reviewer reads\" to `run-layout.md`: a full sentence in \"If missing\", record ids last in parentheses, no code in cells, numbers/ids/columns and ✅⚠️❌ kept exactly;\n- makes each `## architecture` bullet open with a bold topic and one plain sentence.\n\ndiscovery-intake 0.9.0, assessment-synthesis 0.12.0. The desktop side reads it in velox-delivery-desktop `assess-plain-asks` and still reads the old shape (no Ask for column).\n\nRefs: none — follow-up to the Assess step review on the Tetra pilot; the spec is the velox-spec change `databricks-assess-plain-asks`.",
+    "evidence": "Three real runs on Tetra (Synapse) through the desktop with this pack synced, claude-opus-5-5, recommended answers ($8.08 / $8.78 / $7.75):\n\n| Check | r1 | r2 | r3 |\n| --- | --- | --- | --- |\n| Ask for + Client owner columns written | ✅ | ✅ | ✅ |\n| Every Ask for ≤ 40 chars, no code | ✅ 18 rows | ✅ 21 rows | ✅ 17 rows |\n| No backticks in \"If missing\" | ✅ | ✅ | ✅ |\n| Ids only at the end of \"If missing\" | ✅ | ✅ | ✅ |\n| Architecture bullets open with a bold topic | ✅ 9 | ✅ 13 | ✅ 8 |\n\nExamples written by the runs: \"Databricks workspace, read-only\", \"How the warehouse tables are fed\", \"Live trigger list and state\".\nPack tests: the pytest files via `uvx pytest`, `test_build.py` with python3 — green.",
+    "ai involvement": "AI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5",
+    "drift": "Run 1 wrote the intake level as a heading (\"## Assessment level — …\") rather than \"Level: …\"; the desktop's reader was widened for it (desktop PR), the pack text is unchanged on that point.",
+    "reviewer notes": "Wording rules are prompt text — the three runs are the measurement, not a guarantee. Numbers, ids and table columns are meant to be untouched; look hardest at `run-layout.md`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
+  "verdict": {
+    "status": "pass",
+    "violations": [],
+    "notes": []
+  },
+  "ai": {
+    "assisted": true,
+    "tools": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-opus-5-5"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "e078c77b2576c01c8d5f27869278eb18753c2542",
+      "author": "hieunle",
+      "subject": "databricks-discovery 0.20.0: plain asks — a short Ask for per source, wording a reviewer reads",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-opus-5-5"
+      ],
+      "co_authored_by": [
+        "Claude Opus 5.5 <noreply@anthropic.com>"
+      ],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47134406358/job/144352450289"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47129487647/job/144334962340"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47129487102/job/144334948126"
+    }
+  ],
+  "recorded_at": "2026-12-03T15:05:59.299Z"
+}
