@@ -55,7 +55,7 @@ setting a rule changes, item by item.
 It is skill text only. The agent classifies by reading: what a case does decides what it is, not
 its title, a tag or a keyword, so the cases, the ticket and the code may be in any language and a
 team's own format. A criterion scores by the share of its items that pass (2 of 3 criteria covered
-is 16 of the 25 coverage points), and its line in the record gives that count and names the cases
+is 26 of the 40 coverage points), and its line in the record gives that count and names the cases
 that earn or lose it, so a reviewer can check the tag from `checkpoint.md` alone.
 
 To use it in Velox, an admin does two things on the control plane:
