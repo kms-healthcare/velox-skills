@@ -52,7 +52,7 @@ replacement keeps the two things other steps read ("What a replacement keeps").
 | Risk label | `risk-high` (a label is an identifier: as written) |
 | Critical modules | payment, billing, authentication, authorization, personal or health data |
 | Negative case | a case whose expected result is a refusal, an error or a blocked misuse, by what its steps and expected result do, whatever its title kind, Test Type, tag or language |
-| Second reader | an independent reader's verdicts score `one reading` and `negative cases` (`verify_claims`, tier `balanced`, one claim per item); a score it did not check is `tester-review` at best |
+| Second reader | with no hard trigger, an independent reader's verdicts score `one reading` and `negative cases` (`verify_claims`, tier `balanced`, one claim per item), and a score it did not check is `tester-review` at best; with a hard trigger it does not run |
 
 ## 1. The hard triggers
 
@@ -72,8 +72,8 @@ a pasted one too.
 
 ## 2. The score
 
-`tgq_score`, 0–100. Compute it every time: with a hard trigger it is recorded for calibration and
-decides nothing.
+`tgq_score`, 0–100. Compute it every time: with a hard trigger it is recorded for calibration, by
+your own reading alone, and decides nothing.
 
 A criterion has items, and scores its points (the Points setting) by the share of them that pass
 (the Scoring setting): points × passing ÷ all, the remainder dropped. With 3 criteria and 2 of
@@ -93,7 +93,11 @@ you have one: a score is never a number you judge, and its line gives the count 
 `coverage` and `sources` are counts anyone can redo from the record. `one reading` and
 `negative cases` are readings, and the writer of the cases is their most generous reader. So on
 these two lines an item passes on an independent reader's verdict, not on yours (the Second
-reader setting), with a hard trigger too: the score is kept for calibration.
+reader setting).
+
+With a hard trigger there is no second reader: the trigger has decided the tag and who acts, so
+both lines stay your own reading, no swarm is proposed for them, and the `- second reader:` line
+is `not run: a hard trigger decides the tag`. With none fired:
 
 1. Work both lines yourself first, by the table. An item you fail stays failed: only the items
    you would pass go to the reader, ONE claim each. With none to send, the `- second reader:`
@@ -122,8 +126,8 @@ reader setting), with a hard trigger too: the score is kept for calibration.
 5. The record's `- second reader:` line copies `summary.witness` from the result, as the engine
    wrote it. Never write that sentence yourself.
 
-**No second reader** (workers are off, the member chose to go solo, the chat is unattended, the
-call failed): both lines are your own reading, the `- second reader:` line is
+**No second reader, and no hard trigger** (workers are off, the member chose to go solo, the chat
+is unattended, the call failed): both lines are your own reading, the `- second reader:` line is
 `not independently checked: <why>`, and the score is `tester-review` at best (the Second reader
 setting). An unattended chat proposes no swarm, and a member who chose to go solo is not asked
 again.
