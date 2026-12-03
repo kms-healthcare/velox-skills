@@ -146,11 +146,12 @@ rule)").
 
 ## What the tag changes
 
-**The checkpoint line, always.** One line copied from the record's result, `Checkpoint: <tag>
-(<score>/100)`, then who acts: "Checkpoint: tester-review (61/100), the tester confirms how AC-3
-is read"; a hard trigger, "Checkpoint: po-adjustment (84/100), needs PO/BA + dev". It is the first
-line of the reply that shares the case file, in every run: a review or none, an apply or none,
-someone here or nobody. A run that ends without it has hidden its own checkpoint.
+**The checkpoint line, always.** One line copied from the record's result,
+`Checkpoint: <tag> (<score>/100)`, then who acts: "Checkpoint: tester-review (61/100), the tester
+confirms how AC-3 is read"; a hard trigger, "Checkpoint: po-adjustment (84/100), needs PO/BA +
+dev". It is the first line of the reply that shares the case file, in every run: a review or none,
+an apply or none, someone here or nobody. A run that ends without it has hidden its own
+checkpoint.
 
 **Someone here.** Nothing is decided for the member. Under the checkpoint line, the reply names
 each hard trigger and each criterion that lost points. The Cases review question carries the line
