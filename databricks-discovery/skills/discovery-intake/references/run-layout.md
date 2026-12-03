@@ -220,12 +220,32 @@ Say `medium` when one source supports it, `low` when it is inferred.
 ```
 
 **`source_request.md`** — tiers *Required / Recommended / Optional*; columns
-`# | Source | Why | How to obtain | Client owner | Status (✅ src-id · ⏳ requested <date> · ❌)`.
-Line 1 is always the access request.
+`# | Ask for | Source | Why | How to obtain | Client owner | Status (✅ src-id · ⏳ requested <date> · ❌)`.
+Line 1 is always the access request. **Ask for** is what the client sends, in at most 40
+characters of plain words ("Query history, 90 days", "Row counts and table sizes"): no tool,
+view or table name, no code. **Client owner** is a role ("Data warehouse lead"); add the name only
+when it is known.
 
 **`sufficiency.md`** — `| Conclusion needed | Evidence required | In hand | State ✅⚠️❌ | If missing |`.
 Always include a **Usage window** row: log source, start, end, and the last service restart when
-any usage comes from DMVs (`dm_exec_*` resets on restart).
+any usage comes from DMVs (`dm_exec_*` resets on restart). **Conclusion needed** is a short noun
+phrase a sponsor would ask about ("What can be retired"). **If missing** is one short sentence with
+a subject, saying what cannot be decided and why, codes last in parentheses.
+
+### Words a reviewer reads
+
+`source_request.md` and `sufficiency.md` are shown in the Assess step to a reviewer who is not a
+data engineer, and copied to the client. Write their cells for that reader:
+
+- A full short sentence, never a note. "Backfill unsized (R5)" → "We can't size the history to
+  copy yet: no row counts or table sizes (R5)."
+- Plain words first, codes last. R-, OQ-, FND- and SYS- ids go in parentheses at the end, never
+  alone and never as the subject.
+- No field names, values or code in a cell: not `orphan: null`, not `defer` in backticks. Say
+  what it means: "No table can be called unused: no query history was read."
+- Name who acts when someone must: "the ERP DBA confirms…", not "to be confirmed".
+- Keep every number, name and id when rewording; the table's columns and the ✅ ⚠️ ❌ marks stay
+  exactly as above, because the app reads them.
 
 **`review.md`** — one page: read (sources, order) · produced (counts) · **needs a human now** (≤5) ·
 `rule_status` distribution · unsure (confidence < 0.6) · **what was run, and which findings stayed
