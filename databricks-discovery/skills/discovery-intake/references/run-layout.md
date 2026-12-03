@@ -158,6 +158,10 @@ Say `medium` when one source supports it, `low` when it is inferred.
 // findings.jsonl   severity = the risk left after any guard (a flag, condition or deploy setting that stops it running) — `detail` names the guard, or says there is none; a setting is judged on its effective value per environment, not its definition
 // severity ∈ critical|high|medium|low ; category ∈ data_quality|logic|security|cost|performance|governance|scope|dependency|documentation|concurrency|ops
 // cost / performance findings (cost-performance) add saving {amount, currency, per, basis: "list price"} | null, and trade_off
+//   and the FinOps Framework place: finops_domain ∈ understand|value|optimize|manage ; finops_capability (the capability's
+//   exact name, e.g. "Workload Optimization") ; lever ∈ usage|rate|architecture, set only when finops_domain is optimize, else null
+//   (the cost-performance skill's mapping table) — all three optional on older records; an open question may carry
+//   finops_domain and finops_capability too
 // layer ∈ ingest|store|transform|serving|ops ; migration_disposition ∈ resolved-by-target|carried|redesign|none|null — set only by assessment-synthesis; `none` = changes nothing in the migration, kept in the register and the workbook, out of the report — except critical/high and security findings, which stay in the report whatever their disposition
 {"id":"FND-03","severity":"high","category":"data_quality",
  "title":"3% of POS transactions dropped silently by INNER JOIN to DIM_STORE",

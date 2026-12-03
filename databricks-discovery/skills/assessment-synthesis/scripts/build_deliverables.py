@@ -585,10 +585,31 @@ def cost_section(cr, findings, ev):
     for name, reason in cr["not_measured"]:
         out += [f"{name}: not measured: {reason.rstrip('.')}.\n\n"]
     cf = [f for f in findings if f.get("category") in ("cost", "performance")]
-    out += table(["#", "Severity", "Category", "Finding", "Saving", "Evidence"],
-                 [[f.get("id"), f.get("severity"), f.get("category"), f.get("title"), saving(f.get("saving")), ev(f)]
-                  for f in sorted(cf, key=finding_order)], 15, "Findings") or ["No cost or performance finding changes a decision.\n"]
+    if not cf:
+        return out + ["No cost or performance finding changes a decision.\n"]
+    # Grouped by the FinOps Framework domain the cost review gave each finding (cost-performance SKILL.md);
+    # a finding without one, or with a domain outside the four, is listed last, never dropped.
+    groups = {}
+    for f in sorted(cf, key=finding_order):
+        d = f.get("finops_domain")
+        groups.setdefault(d if isinstance(d, str) and d in FINOPS_DOMAINS else None, []).append(f)
+    for domain in [*FINOPS_DOMAINS, None]:
+        if domain not in groups:
+            continue
+        out += [f"\n**{FINOPS_DOMAINS.get(domain, 'Not classified')}**\n\n"]
+        out += table(["#", "Severity", "Category", "Finding", "Capability", "Lever", "Saving", "Evidence"],
+                     [[f.get("id"), f.get("severity"), f.get("category"), f.get("title"), f.get("finops_capability"),
+                       f.get("lever"), saving(f.get("saving")), ev(f)] for f in groups[domain]], 15, "Findings")
     return out
+
+
+# The FinOps Framework's four domains (finops.org/framework), in its order; the keys are finops_domain's values.
+FINOPS_DOMAINS = {
+    "understand": "Understand Usage & Cost",
+    "value": "Quantify Business Value",
+    "optimize": "Optimize Usage & Cost",
+    "manage": "Manage the FinOps Practice",
+}
 
 
 def saving(s):
