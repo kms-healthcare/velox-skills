@@ -52,6 +52,7 @@ replacement keeps the two things other steps read ("What a replacement keeps").
 | Risk label | `risk-high` (a label is an identifier: as written) |
 | Critical modules | payment, billing, authentication, authorization, personal or health data |
 | Negative case | a case whose expected result is a refusal, an error or a blocked misuse, by what its steps and expected result do, whatever its title kind, Test Type, tag or language |
+| Second reader | an independent reader's verdicts score `one reading` and `negative cases` (`verify_claims`, tier `balanced`, one claim per item); a score it did not check is `tester-review` at best |
 
 ## 1. The hard triggers
 
@@ -87,6 +88,46 @@ you have one: a score is never a number you judge, and its line gives the count 
 | negative cases | each criterion a case covers | it has a Negative case (the setting); the line says what each one refuses, in a few of the case's own words. A boundary value that succeeds is not one. A criterion that seems to have nothing to refuse still has none: it does not pass and the line says so. A criterion with no case is not an item here: it costs coverage only |
 | sources | each source the Sources setting asks for (4 by default) | it was read, among these 5: the requirement, the test notes (the dev's or the ticket's), the code (the pull request or commits), the unit tests, the dev's end-to-end tests. A source read beyond what the setting asks adds nothing |
 
+### The second reader
+
+`coverage` and `sources` are counts anyone can redo from the record. `one reading` and
+`negative cases` are readings, and the writer of the cases is their most generous reader. So on
+these two lines an item passes on an independent reader's verdict, not on yours (the Second
+reader setting), with a hard trigger too: the score is kept for calibration.
+
+1. Work both lines yourself first, by the table. An item you fail stays failed: only the items
+   you would pass go to the reader, ONE claim each. With none to send, the `- second reader:`
+   line is `nothing to check: no item passed my own reading`.
+2. A claim is one sentence that names its place by the path from the workspace root and its
+   line, quotes what it judges, and carries the rule it is judged by: the reader opens that
+   place and sees nothing of this chat or this skill.
+   - one reading: "`test-cases/<source>/plan.md:<line>` (AC-2: '<its words>') can be read only
+     one way: no second reading of these words would change the expected result of a case in
+     `test-cases/<source>/cases.md`, and no case there rests its expected result on an
+     assumption about them". The place is where the chat's folder has the criterion's words.
+     What settled a reading (the member's answer, a rule) goes in the claim's `evidence`, quoted.
+   - negative cases: "`test-cases/<source>/cases.md:<line>` (TC-06) exercises AC-3 and expects a
+     refusal, an error or a blocked misuse ('<its expected result>'), not a value that
+     succeeds". One claim per criterion, naming the case that refuses most plainly.
+3. `verify_claims` with those claims, `tier: "balanced"`. It needs an approved swarm: the one
+   this chat's plan review used when the member approved it; with none, `propose_agents` once
+   (read-only, one phase, a task per claim, its goal to check the checkpoint's score against the
+   case file). This step takes a swarm at any number of claims.
+4. Read each verdict by what its claim asserts. A negative case is something the file must
+   show: its item passes only on `confirmed`. One reading is the absence of a second one, which
+   no reader can show: its item passes unless the reader `refuted` it, and its line then gives
+   the two readings, with the case whose result depends on them when there is one. A verdict
+   stands as the reader gave it, and a claim is sent once per version of the case file: a
+   reworded claim is not a second opinion.
+5. The record's `- second reader:` line copies `summary.witness` from the result, as the engine
+   wrote it. Never write that sentence yourself.
+
+**No second reader** (workers are off, the member chose to go solo, the chat is unattended, the
+call failed): both lines are your own reading, the `- second reader:` line is
+`not independently checked: <why>`, and the score is `tester-review` at best (the Second reader
+setting). An unattended chat proposes no swarm, and a member who chose to go solo is not asked
+again.
+
 **The total.** Work the four lines first, then add them, then read the band: the record is written
 in that order, its result last. It keeps the sum as it was added
 (`- total: 26 + 13 + 15 + 7 = 61`), and its `- tgq_score:` and `- Tag:` lines are copied from that
@@ -99,8 +140,8 @@ weigh more changes the Points setting. Never move a fact to move the tag.
 | Tag | When | Who acts | What they do |
 | --- | --- | --- | --- |
 | each hard trigger that fired | any fired | as its row above says | as its row says; the run is paused |
-| `test-gen-ready` | none fired, score in its band (the Bands setting) | nobody | the run goes on; the confirmation before writing to the tool still applies |
-| `tester-review` | none fired, score in its band | the tester | resolve the ambiguity (confirm a reading, fill a mapping gap), then confirm; no ticket edit needed |
+| `test-gen-ready` | none fired, score in its band (the Bands setting), its two readings checked by the second reader | nobody | the run goes on; the confirmation before writing to the tool still applies |
+| `tester-review` | none fired, score in its band; or in the band above with no second reader (the Second reader setting) | the tester | resolve the ambiguity (confirm a reading, fill a mapping gap), then confirm; no ticket edit needed. With no second reader: read the cases as that reader would have |
 | `test-gen-rework` | none fired, score in its band | the tester | reject the cases and ask for them to be generated again against the gaps the score names, not edited one by one |
 
 ## The record: checkpoint.md
@@ -123,9 +164,10 @@ record alone:
 
 ## Score
 - coverage 26/40 (2 of 3): AC-1 TC-01, TC-02 · AC-2 TC-03, TC-04 · AC-3 no case
-- one reading 13/20 (2 of 3): AC-3, "a booking that ends when another starts overlaps it" or "it does not"
-- negative cases 15/30 (1 of 2 covered): AC-1 TC-02 (an end time before the start is refused) · AC-2 none, TC-04 books exactly 4 hours and succeeds
+- one reading 13/20 (2 of 3): AC-1, AC-2 not refuted · AC-3 refuted: "a booking that ends when another starts overlaps it" or "it does not"
+- negative cases 15/30 (1 of 2 covered): AC-1 TC-02 confirmed (an end time before the start is refused) · AC-2 none, TC-04 books exactly 4 hours and succeeds
 - sources 7/10 (3 of the 4 asked): requirement, code, unit tests read; no test notes, no E2E tests
+- second reader: 4 claims checked by an independent reader: 3 confirmed, 1 refuted, 0 unsupported.
 - total: 26 + 13 + 15 + 7 = 61
 
 ## Settings
@@ -154,7 +196,8 @@ an apply or none, someone here or nobody. A run that ends without it has hidden 
 checkpoint.
 
 **Someone here.** Nothing is decided for the member. Under the checkpoint line, the reply names
-each hard trigger and each criterion that lost points. The Cases review question carries the line
+each hard trigger, each criterion that lost points, and the record's second-reader line as it is
+written there. The Cases review question carries the line
 after the counts: "`ROOM-214 · cases v1`: 4 test cases written. Checkpoint: tester-review
 (61/100). Is `cases.md` ok?". Their answer decides, as always, and the swarm card is still the
 apply confirmation. Only `test-gen-ready` leaves "OK, go to Apply" the recommended choice of that

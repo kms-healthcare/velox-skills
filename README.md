@@ -58,6 +58,16 @@ team's own format. A criterion scores by the share of its items that pass (2 of 
 is 26 of the 40 coverage points), and its line in the record gives that count and names the cases
 that earn or lose it, so a reviewer can check the tag from `checkpoint.md` alone.
 
+Two of the four lines are readings, not counts (`one reading`, `negative cases`), and the agent
+that wrote the cases reads its own work generously. So an independent reader scores them: one
+claim per item, each given to a fresh agent whose job is to refute it (Velox's `verify_claims`,
+the check `test-generation` already runs on its Update and Delete rows). It needs Agent Swarm on
+(Ask or Auto): on Ask, a chat that has approved no swarm yet shows one card for it. Where no
+reader runs (Swarm is Never, the member chose to go solo, nobody attends the run), the record
+says `not independently checked` and the tag is `tester-review` at best, so with the defaults a
+run nobody attends does not apply. A team that accepts a score no second reader checked says so
+in its rule ("checkpoint: a score no second reader checked may be test-gen-ready").
+
 To use it in Velox, an admin does two things on the control plane:
 
 1. Publishes the skills repo: `https://github.com/kms-healthcare/velox-skills.git`, ref `main`,
