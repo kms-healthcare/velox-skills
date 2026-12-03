@@ -3,7 +3,7 @@ name: discovery-intake
 description: "LOAD THIS FIRST, before any step, for any discovery, assessment, current-state review, migration or consolidation ask on a Databricks data project — the two assessment levels (code and workspace / code only) are defined here, the level arrives in the brief from the Assess step, and a run that does not follow it is not comparable to any other. Entry point for the pack: classify the project type, inventory the evidence that exists, pin down the decision the assessment must serve, then emit a source request, an evidence-sufficiency gate, and confirmation questions before handing off to requirements extraction, legacy code archaeology, or report synthesis. Triggers include a bare 'assess this project', 'client wants to move to Databricks', '300 stored procs to understand', workspace consolidation, rising Databricks cost. Not for writing pipelines, deploying bundles, or tuning queries."
 compatibility: "Runs outside Databricks (Claude Code, Velox or equivalent). Databricks CLI + managed MCP optional. Python 3.9+ and openpyxl for the deliverables generator; pandoc optional for .docx."
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # Discovery intake — the entry point for every assessment
@@ -216,6 +216,10 @@ tool (Velox: `request_databricks_workspace` — the card lets the person connect
 none yet), and records the outcome on that same line.
 Measured 2026-10-05: two full assessments of the same project — one with a saved workspace one
 click away — never asked, and both ended with "security: not scored, needs a workspace".
+
+Both this file and `sufficiency.md` are read by a reviewer who is not a data engineer and are
+copied to the client: write their cells as `run-layout.md` › *Words a reviewer reads* says, and
+give every source a short **Ask for**.
 
 ## Step 3 — Evidence-sufficiency gate → `sufficiency.md`
 
