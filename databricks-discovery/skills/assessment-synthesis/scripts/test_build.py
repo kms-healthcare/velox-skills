@@ -129,9 +129,12 @@ def cost_project(tmp):
     f = lambda i, sev, disp, cat="cost": {"id": f"FND-COST-{i}", "title": f"cost {i}", "severity": sev, "category": cat,
                                           "migration_disposition": disp, "evidence": cev, "status": "confirmed",
                                           "saving": {"amount": 43, "currency": "USD", "per": "day"}}
-    text_saving = {**f("text-saving", "high", None), "saving": {"amount": "43", "currency": "USD", "per": "day"}}
-    write(reg / "findings.jsonl", [f("high-none", "high", "none"), f("low-none", "low", "none"), f("medium", "medium", None),
-                                   f("perf", "low", None, "performance"), text_saving])
+    text_saving = {**f("text-saving", "high", None), "saving": {"amount": "43", "currency": "USD", "per": "day"},
+                   "finops_domain": "optimise"}                                 # outside the four: not classified
+    idle = {"finops_domain": "optimize", "finops_capability": "Workload Optimization", "lever": "usage"}
+    trend = {"finops_domain": "understand", "finops_capability": "Reporting & Analytics", "lever": None}
+    write(reg / "findings.jsonl", [{**f("high-none", "high", "none"), **idle}, f("low-none", "low", "none"), f("medium", "medium", None),
+                                   {**f("perf", "low", None, "performance"), **trend}, text_saving])
     (root / "intake.md").write_text("# Intake\n")
     return root
 
@@ -155,6 +158,15 @@ with tempfile.TemporaryDirectory() as d:
     # A saving written as text ("43") is not formatted, and does not cost the rest of the report.
     row = next(l for l in sec.splitlines() if "FND-COST-text-saving" in l)
     assert "about" not in row, row
+    # Grouped by FinOps domain in the Framework's order, with the capability and lever; the rest last, not dropped.
+    heads = [l.strip("*") for l in sec.splitlines() if l in ("**Understand Usage & Cost**", "**Quantify Business Value**",
+             "**Optimize Usage & Cost**", "**Manage the FinOps Practice**", "**Not classified**")]
+    assert heads == ["Understand Usage & Cost", "Optimize Usage & Cost", "Not classified"], heads
+    group = lambda h: sec.split(f"**{h}**")[1].split("\n**")[0]
+    assert "FND-COST-perf" in group("Understand Usage & Cost") and "Reporting & Analytics" in group("Understand Usage & Cost")
+    row = next(l for l in group("Optimize Usage & Cost").splitlines() if "FND-COST-high-none" in l)
+    assert "| Workload Optimization | usage |" in row, row
+    assert "FND-COST-medium" in group("Not classified") and "FND-COST-text-saving" in group("Not classified"), sec
     # Not listed twice: cost findings leave the debt table when the cost section carries them.
     debt = md.split("## 8. Technical debt register")[1].split("## 8a.")[0]
     assert "FND-COST-medium" not in debt, debt

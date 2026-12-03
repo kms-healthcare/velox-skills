@@ -70,6 +70,10 @@ RULE_STATUSES = ("VERIFIED", "CONFLICT", "CODE-ONLY", "DOC-ONLY", "CONFIG-ONLY",
 # A document locator — `p.N §x`, `sheet!cell`, a .md/.docx/.pdf/.xlsx file, an interview timestamp — is not.
 CODE_LOCATOR = re.compile(r"\.(sql|prc|pks|pkb|bteq|dtsx|dsx|rdl|xml|json|ya?ml|ipynb|py|scala|r|java|cs|kt|go|ts|js|sh|ps1)(:|$)", re.I)
 RECOMMENDATION_DECISIONS = ("accept", "reject", "defer")
+# The FinOps Framework place a cost review gives a finding (cost-performance SKILL.md, the mapping table).
+# Optional — older records carry none — but a value outside the lists is refused: the dashboard drops it.
+FINOPS_DOMAINS = ("understand", "value", "optimize", "manage")
+LEVERS = ("usage", "rate", "architecture")
 CONFIDENCE_WORDS = ("high", "medium", "low")
 
 
@@ -136,6 +140,23 @@ def problems(register, rec):
     amount = (rec.get("saving") or {}).get("amount") if isinstance(rec.get("saving"), dict) else None
     if amount is not None and (isinstance(amount, bool) or not isinstance(amount, (int, float))):
         out.append(f"saving.amount {amount!r} must be a number (43, not \"43\")")
+    out += finops_problems(rec)
+    return out
+
+
+def finops_problems(rec):
+    """finops_domain and lever within their lists; a lever only on an optimize record; a capability is a name."""
+    out = []
+    domain, lever, capability = rec.get("finops_domain"), rec.get("lever"), rec.get("finops_capability")
+    if domain is not None and domain not in FINOPS_DOMAINS:
+        out.append(f"finops_domain {domain!r} is not one of {' / '.join(FINOPS_DOMAINS)}")
+    if lever is not None:
+        if lever not in LEVERS:
+            out.append(f"lever {lever!r} is not one of {' / '.join(LEVERS)} (or null)")
+        elif domain != "optimize":
+            out.append(f"lever {lever!r} is set only on an optimize finding — null for finops_domain {domain!r}")
+    if capability is not None and not (isinstance(capability, str) and capability.strip()):
+        out.append("finops_capability must be the capability's name, or absent")
     return out
 
 

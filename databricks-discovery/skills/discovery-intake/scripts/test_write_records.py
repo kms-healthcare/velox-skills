@@ -153,6 +153,23 @@ def test_a_saving_is_a_number():
     assert w.problems("findings", {**base, "saving": {"amount": "43"}}) == ['saving.amount \'43\' must be a number (43, not "43")']
 
 
+def test_the_finops_framework_place_is_checked_when_given():
+    base = {"id": "FND-1", "evidence": EV, **EXPLAIN}
+    assert w.problems("findings", base) == [], "older records carry none"
+    ok = {**base, "finops_domain": "optimize", "finops_capability": "Workload Optimization", "lever": "usage"}
+    assert w.problems("findings", ok) == []
+    assert w.problems("findings", {**ok, "finops_domain": "understand", "lever": None}) == []
+    assert w.problems("findings", {**ok, "finops_domain": "optimise"}) == [
+        "finops_domain 'optimise' is not one of understand / value / optimize / manage",
+        "lever 'usage' is set only on an optimize finding — null for finops_domain 'optimise'"]
+    assert w.problems("findings", {**ok, "lever": "discount"}) == [
+        "lever 'discount' is not one of usage / rate / architecture (or null)"]
+    assert w.problems("findings", {**ok, "finops_domain": "value"}) == [
+        "lever 'usage' is set only on an optimize finding — null for finops_domain 'value'"]
+    assert w.problems("findings", {**ok, "finops_capability": " "}) == [
+        "finops_capability must be the capability's name, or absent"]
+
+
 def test_a_draft_inside_the_run_is_consumed_and_one_outside_is_kept():
     # Measured 2026-11-12: eight drafts left under <run>/tools/ beside the registers they fed.
     rec = [{"id": "FND-01", "title": "a", "evidence": EV, **EXPLAIN}]
