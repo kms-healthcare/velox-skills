@@ -2,7 +2,7 @@
 name: testing-notes
 description: "Writes a short Testing Notes comment on a Jira ticket after its pull request is merged, listing the existing features outside the ticket's own feature that run through code the pull request modified, with the scenarios QA should re-run on each. Use when a merged pull request needs a regression-impact note for QA, including unattended CI runs started by a PR merge."
 metadata:
-  version: "0.9.1"
+  version: "0.9.2"
 ---
 
 # Testing notes
@@ -142,8 +142,12 @@ not obvious. Never write a full explanatory sentence.
 - Every scenario must lead to a concrete consequence the user or caller would see if the change
 broke it ("totals show the wrong amount"), traced from a consumer you found. Never write "may
 affect" or "could break" without saying what breaks.
-- Every scenario must be a flow the code really offers, one you saw in the source. Never write a
-scenario for an action the code does not allow, for example sending a field the UI never sends.
+- Before you write a scenario, open the UI code or the endpoint of that flow and confirm that every
+input the scenario uses (a button, a field, a parameter) exists there. If one does not, drop the
+scenario. For example, do not write "export with a date filter" when the export dialog has no date
+filter.
+- Write each scenario as what the user does on screen (open, click, enter, check), not as an
+endpoint, a call or a field name.
 - 2-4 scenarios per area is normal. More than that: split the area in two.
 - If nothing outside the ticket's own feature uses the changed code, write "No impact outside this
 feature."
