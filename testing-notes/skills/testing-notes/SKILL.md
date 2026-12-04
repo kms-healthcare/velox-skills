@@ -2,7 +2,7 @@
 name: testing-notes
 description: "Writes a short Testing Notes comment on a Jira ticket after its pull request is merged, listing the existing features outside the ticket's own feature that run through code the pull request modified, with the scenarios QA should re-run on each. Use when a merged pull request needs a regression-impact note for QA, including unattended CI runs started by a PR merge."
 metadata:
-  version: "0.9.0"
+  version: "0.9.1"
 ---
 
 # Testing notes
@@ -99,6 +99,9 @@ string-based lookups, dynamic dispatch, and values read from config, environment
 feature flags. Search for the names involved (the event, the key, the flag) too. These are the  
 places where impact is most often missed.
 
+Verify every candidate area yourself. Search until you have found the consumer in the source, or
+ruled it out. Do not leave an area marked as unverified when one more search would settle it.
+
 ## Step 5 — Choose a test type for each scenario
 
 Each scenario carries one type:
@@ -139,6 +142,8 @@ not obvious. Never write a full explanatory sentence.
 - Every scenario must lead to a concrete consequence the user or caller would see if the change
 broke it ("totals show the wrong amount"), traced from a consumer you found. Never write "may
 affect" or "could break" without saying what breaks.
+- Every scenario must be a flow the code really offers, one you saw in the source. Never write a
+scenario for an action the code does not allow, for example sending a field the UI never sends.
 - 2-4 scenarios per area is normal. More than that: split the area in two.
 - If nothing outside the ticket's own feature uses the changed code, write "No impact outside this
 feature."
@@ -158,7 +163,7 @@ Source: PR #482 (https://github.com/acme/billing/pull/482)
 **Invoice list**
 - [Regression] Amount column matches the amounts shown on each invoice
 
-**Monthly report export** (not confirmed)
+**Monthly report export**
 - [Integration] Exported amounts keep the same decimal places
 ```
 
