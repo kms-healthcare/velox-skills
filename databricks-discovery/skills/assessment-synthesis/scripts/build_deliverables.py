@@ -527,22 +527,47 @@ def cost_review(root: Path):
     (velox-spec databricks-cost-review), and the workspaces it could not measure, with why (system-tables/<date>/
     not_measured.json, saved by the desktop too). None when no cost review ran. Every line of the section comes from
     Velox's files, never from a record or a file the agent wrote; a review saved before not_measured.json existed
-    falls back to the run's cost_scope.json."""
+    falls back to the run's cost_scope.json.
+
+    Where billing was refused, the desktop also saves its ESTIMATE beside the refusals (<env>/estimate/<view>.json,
+    "source": "estimate": SQL warehouse up-time from query history x DBUs an hour of its size x a DBU's list price),
+    or estimate/failed.json with why it could not. An estimated view stands in for its refusal here, named in
+    `estimated` so the section never calls it billed; the refusal stays in `refused`.
+
+    Billing or not, the desktop saves <env>/governance.json ("source": "workspace"): each SQL warehouse, job and
+    interactive cluster with its custom tag KEYS and whether an owner is recorded (never the owner's name or a tag's
+    value), and the SQL alerts whose name says they watch cost; {"failed": why} when it could not be read. Each
+    workspace that saved one is in `governance`, measured or not."""
     base = root / "system-tables"
     dates = sorted(d.name for d in base.glob("*/") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name)) if base.exists() else []
     if not dates:
         return None
     date = dates[-1]
-    measured, not_measured = [], []
+    measured, not_measured, governance = [], [], []
     for env_dir in sorted((base / date).glob("*/")):
+        gov = read_json(env_dir / "governance.json")
+        if isinstance(gov, dict) and gov.get("source") == "workspace":
+            governance.append({"name": env_dir.name.upper(), "file": f"system-tables/{date}/{env_dir.name}/governance.json",
+                               "body": gov})
         views = {v: read_json(env_dir / f"{v}.json") for v in COST_VIEWS if (env_dir / f"{v}.json").exists()}
         read = {v: b for v, b in views.items() if isinstance(b, dict) and "refused" not in b}
         refused = {v: b["refused"] for v, b in views.items() if isinstance(b, dict) and isinstance(b.get("refused"), str)}
+        estimated = {}
+        for v in refused:
+            b = read_json(env_dir / "estimate" / f"{v}.json")
+            if isinstance(b, dict) and b.get("source") == "estimate" and isinstance(b.get("rows"), list):
+                estimated[v] = b
+        failed = read_json(env_dir / "estimate" / "failed.json")
         name = env_dir.name.upper()
-        if read:
-            measured.append({"name": name, "dir": f"system-tables/{date}/{env_dir.name}", "views": read, "refused": refused})
+        if read or estimated:
+            measured.append({"name": name, "dir": f"system-tables/{date}/{env_dir.name}", "views": {**read, **estimated},
+                             "refused": refused, "estimated": set(estimated),
+                             "estimate_failed": failed.get("reason") if isinstance(failed, dict) else None})
         elif refused:
-            not_measured.append((name, next(iter(refused.values()))))
+            why = next(iter(refused.values()))
+            if isinstance(failed, dict) and failed.get("reason"):
+                why = f"{why.rstrip('.')}. No estimate either: {failed['reason']}"
+            not_measured.append((name, why))
     saved = read_json(base / date / "not_measured.json")
     if saved is None:  # ponytail: older reads only; drop once every desktop saves not_measured.json
         scopes = [read_json(f) for f in sorted((root / "runs").glob("*/cost_scope.json"))] if (root / "runs").exists() else []
@@ -550,7 +575,7 @@ def cost_review(root: Path):
     for w in (saved.get("not_measured") if isinstance(saved, dict) else None) or []:
         if w.get("workspace") and w["workspace"].upper() not in {n for n, _ in not_measured} | {m["name"] for m in measured}:
             not_measured.append((w["workspace"].upper(), w.get("reason") or "no reason given"))
-    return {"date": date, "measured": measured, "not_measured": not_measured}
+    return {"date": date, "measured": measured, "not_measured": not_measured, "governance": governance}
 
 
 def money(v, currency):
@@ -563,27 +588,39 @@ def cost_section(cr, findings, ev):
     out = ["\n## 8a. Cost & performance\n\n"]
     for m in cr["measured"]:
         v = m["views"]
+        est = m.get("estimated") or set()
+        # Each view's own file: an estimated one sits in estimate/, and its amounts are never called billed.
+        src = lambda view: f"{m['dir']}/estimate/{view}.json" if view in est else f"{m['dir']}/{view}.json"  # noqa: E731
+        cost_col = lambda view: "Estimated cost" if view in est else "List cost"  # noqa: E731
         day = v.get("cost_by_day") or {}
         rows = day.get("rows") or []
         cur = day.get("currency") or next((b.get("currency") for b in v.values() if b.get("currency")), None)
         dbu = sum(r.get("dbu") or 0 for r in rows)
         cost = sum(r.get("list_cost") or 0 for r in rows)
         since, until = day.get("since") or "?", day.get("until") or "?"
-        out += [f"**{m['name']}** — {since} to {until}: {dbu:,.1f} DBU, {money(cost, cur)} at list price, not the client's rates "
-                f"[{m['dir']}/cost_by_day.json]\n\n" if rows else
+        basis = ("ESTIMATED by Velox from SQL warehouse up-time, not billed: billing could not be read"
+                 if "cost_by_day" in est else "at list price, not the client's rates")
+        out += [f"**{m['name']}** — {since} to {until}: {dbu:,.1f} DBU, {money(cost, cur)} {basis} "
+                f"[{src('cost_by_day')}]\n\n" if rows else
                 f"**{m['name']}** — {since} to {until}: no billing rows read [{m['dir']}]\n\n"]
+        if "cost_by_day" in est:
+            out += [f"> {n}\n" for n in day.get("notes") or [] if isinstance(n, str)] + ["\n"]
         jobs = sorted((v.get("jobs") or {}).get("rows") or [], key=lambda r: -(r.get("list_cost") or 0))[:5]
-        out += table(["Job", "DBU", "List cost", "Runs", "Evidence"],
+        out += table(["Job", "DBU", cost_col("jobs"), "Runs", "Evidence"],
                      [[r.get("name") or f"job {r.get('job_id')}", r.get("dbu"), money(r.get("list_cost"), cur), r.get("runs"),
-                       f"{m['dir']}/jobs.json"] for r in jobs])
+                       src("jobs")] for r in jobs])
         whs = sorted((v.get("cost_by_warehouse") or {}).get("rows") or [], key=lambda r: -(r.get("list_cost") or 0))[:5]
-        out += (["\n"] + table(["Warehouse", "DBU", "List cost", "Evidence"],
-                                [[r.get("warehouse_id"), r.get("dbu"), money(r.get("list_cost"), cur),
-                                  f"{m['dir']}/cost_by_warehouse.json"] for r in whs])) if whs else []
-        out += [f"\n{m['name']}'s {view} was not read: {words}\n" for view, words in m["refused"].items()]
+        out += (["\n"] + table(["Warehouse", "DBU", cost_col("cost_by_warehouse"), "Evidence"],
+                                [[r.get("name") or r.get("warehouse_id"), r.get("dbu"), money(r.get("list_cost"), cur),
+                                  src("cost_by_warehouse")] for r in whs])) if whs else []
+        out += [f"\n{m['name']}'s {view} was not read{' (estimated instead)' if view in est else ''}: {words}\n"
+                for view, words in m["refused"].items()]
+        if m.get("estimate_failed"):
+            out += [f"\n{m['name']}: no estimate for the views not read: {m['estimate_failed']}\n"]
         out += ["\n"]
     for name, reason in cr["not_measured"]:
         out += [f"{name}: not measured: {reason.rstrip('.')}.\n\n"]
+    out += governance_lines(cr.get("governance") or [])
     cf = [f for f in findings if f.get("category") in ("cost", "performance")]
     if not cf:
         return out + ["No cost or performance finding changes a decision.\n"]
@@ -600,6 +637,50 @@ def cost_section(cr, findings, ev):
         out += table(["#", "Severity", "Category", "Finding", "Capability", "Lever", "Saving", "Evidence"],
                      [[f.get("id"), f.get("severity"), f.get("category"), f.get("title"), f.get("finops_capability"),
                        f.get("lever"), saving(f.get("saving")), ev(f)] for f in groups[domain]], 15, "Findings")
+    return out
+
+
+GOVERNANCE_KINDS = ("warehouse", "job", "cluster")
+
+
+def governance_lines(governance):
+    """Tags, owners and cost alerts per workspace, from Velox's governance.json: counts only, never a name of who
+    owns what. Account budgets are not in it — a workspace connection cannot see them — so the line says to ask."""
+    if not governance:
+        return []
+    out = ["**Tags, owners and alerts** — read with each workspace's own connection, no admin grant; tag keys and "
+           "whether an owner is recorded, never who.\n\n"]
+    rows, notes = [], []
+    for g in governance:
+        b, name = g["body"], g["name"]
+        if isinstance(b.get("failed"), str):
+            notes.append(f"{name}: tags, owners and alerts not read: {b['failed'].rstrip('.')}. [{g['file']}]\n")
+            continue
+        res = [r for r in b.get("resources") or [] if isinstance(r, dict) and r.get("kind") in GOVERNANCE_KINDS]
+        tagged = [r for r in res if r.get("tag_keys")]
+        owned = [r for r in res if r.get("owner") is True]
+        listed = ", ".join(f"{n} {k}{'' if n == 1 else 's'}" for k in GOVERNANCE_KINDS
+                           if (n := sum(1 for r in res if r["kind"] == k)))
+        keys = sorted({k for r in res for k in r.get("tag_keys") or [] if isinstance(k, str)})
+        alerts = b.get("alerts") if isinstance(b.get("alerts"), dict) else None
+        cost_alerts = [a for a in (alerts or {}).get("cost") or [] if isinstance(a, str)]
+        rows.append([name, listed or "none", f"{len(tagged)} of {len(res)}", f"{len(owned)} of {len(res)}",
+                     ", ".join(keys) or "—",
+                     "not listed" if alerts is None else (", ".join(cost_alerts) or f"none of {alerts.get('total', 0)}"),
+                     g["file"]])
+        untagged = [f"{r['kind']} {r.get('name') or r.get('id')}" for r in res if not r.get("tag_keys")][:5]
+        if untagged:
+            notes.append(f"{name}: untagged: {', '.join(untagged)}{' …' if len(res) - len(tagged) > 5 else ''}.\n")
+        notes += [f"{name}: {u.get('what')} not listed: {str(u.get('reason')).rstrip('.')}.\n"
+                  for u in b.get("unread") or [] if isinstance(u, dict)]
+        if b.get("truncated"):
+            notes.append(f"{name}: a list was longer than the pages read; the counts are a floor.\n")
+    if rows:
+        out += table(["Workspace", "Listed", "Tagged", "With owner", "Tag keys", "Cost alerts", "Evidence"], rows)
+        out += ["\n"]
+    out += [f"{n}\n" for n in notes]
+    out += ["Budgets are set on the Databricks account, which a workspace connection cannot see: ask the account "
+            "admin whether one covers these workspaces.\n\n"]
     return out
 
 

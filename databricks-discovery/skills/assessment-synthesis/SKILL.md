@@ -257,7 +257,10 @@ context and target-state requirements, 3 data landscape, 4 workload catalogue, 5
 lineage), Part B Assessment (6 governance and PII, 7 security posture, 8 technical debt, 9
 complexity and scope, 10 target architecture and component mapping, 11 roadmap and cost estimate,
 12 risks, assumptions and open decisions; and §8a cost & performance when a `cost-performance` review
-ran — computed from the system-table reads Velox saved, never written by hand; its findings grouped by FinOps
+ran — computed from the system-table reads Velox saved (or, where billing was refused, Velox's estimate in
+`estimate/`, every amount marked estimated, not billed), never written by hand, with each workspace's tags,
+owners and cost alerts counted from Velox's `governance.json` (tag keys and whether an owner is recorded, never who;
+account budgets are an ask); its findings grouped by FinOps
 Framework domain (`finops_domain`: Understand, Quantify Business Value, Optimize, Manage, then "Not classified"), each
 with its capability and lever), Appendix (evidence, best-practice references,
 stakeholder questionnaire). `references/report-template.md` maps each section to its register.

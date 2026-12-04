@@ -181,6 +181,68 @@ with tempfile.TemporaryDirectory() as d:
     sec = build(root).split("## 8a. Cost & performance")[1].split("\n## 9.")[0]
     assert "QA: not measured: made up by the agent." in sec and "PROD: not measured" not in sec, sec
 
+def estimate_files(root):
+    """The desktop's estimate for STAGING, whose billing was refused: the views it builds, in estimate/."""
+    est = root / "system-tables" / "2026-11-05" / "staging" / "estimate"
+    est.mkdir()
+    common = {"since": "2026-10-06", "until": "2026-11-05", "workspace_id": None, "source": "estimate", "price": "estimate",
+              "currency": "USD", "notes": ["Estimated, not billed: each SQL warehouse is taken as up from each query to its end "
+                                           "plus its auto-stop."]}
+    (est / "cost_by_day.json").write_text(json.dumps({"view": "cost_by_day", **common, "rows": [
+        {"usage_date": "2026-11-01", "product": "SQL", "usage_unit": "DBU", "quantity": 12.0, "dbu": 12.0, "list_cost": 10.92}]}))
+    (est / "jobs.json").write_text(json.dumps({"view": "jobs", **common, "price": None, "currency": None, "notes": [], "rows": [
+        {"job_id": "202", "name": "bulk_reload", "runs": 2, "run_seconds": 21240, "dbu": None, "list_cost": None}]}))
+    return est
+
+
+with tempfile.TemporaryDirectory() as d:
+    # Billing refused, estimated instead: the section shows the estimate, never as billed, and cites the estimate's file.
+    root = cost_project(Path(d))
+    estimate_files(root)
+    sec = build(root).split("## 8a. Cost & performance")[1].split("\n## 9.")[0]
+    assert ("**STAGING** — 2026-10-06 to 2026-11-05: 12.0 DBU, 10.92 USD ESTIMATED by Velox from SQL warehouse up-time, "
+            "not billed: billing could not be read [system-tables/2026-11-05/staging/estimate/cost_by_day.json]") in sec, sec
+    assert "> Estimated, not billed:" in sec, sec
+    assert "bulk_reload" in sec and "system-tables/2026-11-05/staging/estimate/jobs.json" in sec, sec
+    assert "| Estimated cost |" in sec, sec
+    assert "STAGING's cost_by_day was not read (estimated instead): Velox cannot read system.billing.usage" in sec, sec
+    assert "STAGING: not measured" not in sec, sec
+    # DEV's billed figures keep their own wording and files.
+    assert "**DEV** — 2026-10-06 to 2026-11-05: 120.5 DBU, 44.35 USD at list price, not the client's rates" in sec, sec
+
+with tempfile.TemporaryDirectory() as d:
+    # An estimate that could not be built: the workspace stays not measured, and why there is no estimate is said.
+    root = cost_project(Path(d))
+    est = root / "system-tables" / "2026-11-05" / "staging" / "estimate"
+    est.mkdir()
+    (est / "failed.json").write_text(json.dumps({"reason": "The workspace did not list its query history (HTTP 403)."}))
+    sec = build(root).split("## 8a. Cost & performance")[1].split("\n## 9.")[0]
+    assert ("STAGING: not measured: Velox cannot read system.billing.usage: grant it. No estimate either: "
+            "The workspace did not list its query history (HTTP 403).") in sec, sec
+
+with tempfile.TemporaryDirectory() as d:
+    # Tags, owners and alerts: counts and tag keys from Velox's governance.json, never who owns what; a failed read says
+    # why; account budgets are always an ask.
+    root = cost_project(Path(d))
+    day = root / "system-tables" / "2026-11-05"
+    (day / "dev" / "governance.json").write_text(json.dumps({"source": "workspace", "truncated": False, "unread": [
+        {"what": "clusters", "reason": "The workspace did not list its clusters (HTTP 403)."}],
+        "resources": [{"kind": "warehouse", "id": "8d17", "name": "bi", "tag_keys": ["team"], "owner": True},
+                      {"kind": "job", "id": "101", "name": "nightly_orders", "tag_keys": [], "owner": True}],
+        "alerts": {"total": 2, "cost": ["Daily DBU spend"]}}))
+    (day / "staging" / "governance.json").write_text(json.dumps({"source": "workspace", "failed": "HTTP 401."}))
+    sec = build(root).split("## 8a. Cost & performance")[1].split("\n## 9.")[0]
+    assert ("| DEV | 1 warehouse, 1 job | 1 of 2 | 2 of 2 | team | Daily DBU spend | "
+            "system-tables/2026-11-05/dev/governance.json |") in sec, sec
+    assert "DEV: untagged: job nightly_orders." in sec, sec
+    assert "DEV: clusters not listed: The workspace did not list its clusters (HTTP 403)." in sec, sec
+    assert "STAGING: tags, owners and alerts not read: HTTP 401. [system-tables/2026-11-05/staging/governance.json]" in sec, sec
+    assert "ask the account admin" in sec, sec
+
+with tempfile.TemporaryDirectory() as d:
+    # A review saved before governance.json: no tags part at all.
+    assert "Tags, owners and alerts" not in build(cost_project(Path(d)))
+
 with tempfile.TemporaryDirectory() as d:
     # No cost review: no cost section.
     assert "## 8a." not in build(project(Path(d)))

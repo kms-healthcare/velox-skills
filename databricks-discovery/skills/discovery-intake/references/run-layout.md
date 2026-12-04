@@ -16,6 +16,8 @@ assessment/<project>/
 ├── intake.md · source_request.md · sufficiency.md
 ├── author-sections.md    # the report's five prose sections — one per project, every run edits it
 ├── system-tables/<date>/<env>/<view>.json   # a cost review's reads, saved by Velox before the turn — evidence, never edited
+│   ├── <env>/estimate/<view>.json           # Velox's estimate where billing was refused — not billed, never edited
+│   └── <env>/governance.json                # tag keys, whether an owner is recorded, cost alerts — never edited
 ├── registers/            # source of truth — only a human merges here
 │   ├── source_systems.jsonl      # first: one per system the code and documents reach (SYS-<n>)
 │   ├── requirements.jsonl        business_rules.jsonl     inventory.jsonl

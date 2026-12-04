@@ -1,9 +1,9 @@
 ---
 name: cost-performance
-description: "Review what a Databricks workspace spends and where, from the system-table reads Velox saved in the project (billing, jobs and query history, as aggregates, at list price) — and write cost and performance findings, each with its saving, its trade-off and the saved file it rests on, plus an open question for every view that could not be read. Use when the turn says to load cost-performance, for a cost review, a FinOps review, 'why is the bill rising', 'which jobs cost the most', or the cost section of an assessment. Reads files only: never queries a workspace, never changes a setting."
-compatibility: "Reads JSON files. The reads are made before the turn by Velox (the Velox Databricks App's read_system_tables, one file per view)."
+description: "Review what a Databricks workspace spends and where, from the system-table reads Velox saved in the project (billing, jobs and query history, as aggregates, at list price; or Velox's estimate where billing was refused) — and write cost and performance findings, each with its saving, its trade-off and the saved file it rests on, plus an open question for every view that could not be read. Use when the turn says to load cost-performance, for a cost review, a FinOps review, 'why is the bill rising', 'which jobs cost the most', or the cost section of an assessment. Reads files only: never queries a workspace, never changes a setting."
+compatibility: "Reads JSON files. The reads are made before the turn by Velox (the Velox Databricks App's read_system_tables, one file per view; where billing is refused, Velox desktop's estimate beside them)."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   parent: discovery-intake
 ---
 
@@ -15,6 +15,9 @@ A cost review on Velox reads each workspace through its own Velox app **before**
 ```
 assessment/<project>/system-tables/<date>/<env>/<view>.json
   cost_by_day · cost_by_job · cost_by_warehouse · jobs · queries_by_warehouse
+assessment/<project>/system-tables/<date>/<env>/estimate/<view>.json   (only where billing was refused)
+  cost_by_day · cost_by_warehouse · jobs · queries_by_warehouse   — or failed.json {"reason": …}
+assessment/<project>/system-tables/<date>/<env>/governance.json   (tags, owners and cost alerts)
 assessment/<project>/system-tables/<date>/not_measured.json
   {"not_measured": [{"workspace": "PROD", "reason": "Velox not installed"}]}
 ```
@@ -35,6 +38,32 @@ files are the evidence, and the same five views every time is what makes two rev
 
 Every answered file carries `since`, `until`, `price: "list"`, `currency` and `notes` (the billing
 lag, SKUs with no list price). A view the app refused is `{"view": …, "refused": "<the app's words>"}`.
+
+**Velox's estimate.** Where `cost_by_day` was refused (no `system.billing` grant), Velox desktop also
+saves an estimate in `<env>/estimate/`, read without an admin: the SQL warehouses, their query history
+and the job runs. Each file has the view's shape with `"source": "estimate"`, `"price": "estimate"`
+and `notes` that say how it was worked out — a warehouse is up from each query to its end plus its
+auto-stop, at one cluster, × DBUs an hour of its size × a serverless DBU's list price. So:
+
+- `cost_by_day`: product `SQL` only; every other compute (jobs clusters, all-purpose, DLT, serving)
+  is **left out**, so the estimate is a floor for the workspace, not its spend.
+- `cost_by_warehouse`: `name`, `size` and `up_hours` beside `dbu` and `list_cost`; a warehouse not
+  serverless has DBUs and `list_cost: null`.
+- `queries_by_warehouse`: `statements`, `total_seconds`, `avg_seconds`; `read_bytes` and
+  `produced_rows` are `null`.
+- `jobs`: `runs` and `run_seconds` only; `dbu` and `list_cost` are `null` — never price a job from it.
+- No `cost_by_job`: it stays refused.
+
+`estimate/failed.json` says why Velox could not build one; the refusal is then all there is.
+
+**Tags, owners and alerts.** Billing or not, Velox saves `<env>/governance.json` with the same
+read-only connection: `{"source": "workspace", "resources": [{kind, id, name, tag_keys, owner}],
+"alerts": {"total", "cost": [names]}, "unread": [{what, reason}], "truncated"}`. `kind` is
+`warehouse`, `job` or `cluster` (interactive only — a job's cluster carries the job's tags);
+`tag_keys` are the custom tag KEYS, never their values; `owner` is true when a creator or run-as is
+recorded, never who; `alerts.cost` names the SQL alerts that say they watch cost. `{"failed": why}`
+when it could not be read; a list in `unread` was refused on its own. Account budgets are never in
+it: a workspace connection cannot see them.
 
 ## Rules
 
@@ -82,10 +111,19 @@ the desktop) with the same thresholds, so the report and the dashboard flag the 
     the spend is a candidate for a commitment, `saving: null` — **never a saving from a price sheet**;
     the discount is the account team's to quote. Trade-off: a commitment is paid whether used or not.
     Ask the account owner what is committed today (an open question).
-14. **Allocation, ownership, budgets.** The views carry no tags, no owners and no budgets, so none of
-    them is a finding: write one open question each — who owns the top drivers (Allocation), which
-    tags or cost centres split the spend (Allocation), what budget and alert the spend sits under
-    (Budgeting) — `ask` the account admin or FinOps lead (name: ?), `default`: "Report the spend
+14. **Allocation, ownership, budgets.** From `governance.json`:
+    - **Tags.** Fewer than 80% of the warehouses, jobs and clusters listed carry a custom tag: a `cost`
+      finding (Allocation, `medium`; `high` when the untagged ones include a top-3 cost driver) naming
+      the untagged ones, `saving: null`; trade-off: tagging is a naming decision the client owns.
+      Evidence: `governance.json`, `kind: stated`. A tag key in use is not a finding.
+    - **Owners.** A resource with `owner: false`: name it in the same finding. Who the owner IS is not
+      in the file — write an open question to the workspace admin for the top drivers' owners.
+    - **Alerts.** No name in `alerts.cost`: a `cost` finding (Budgeting, `low`), "no SQL alert watches
+      this workspace's spend", `saving: null`.
+    - **Budgets.** Always one open question: what account budget and alert the spend sits under —
+      `ask` the account admin (name: ?), `default`: "Report the spend with no budget".
+    No `governance.json`, `{"failed": …}`, or a list in `unread`: no finding for what was not read —
+    one open question each (Allocation, Budgeting) as above, `default`: "Report the spend
     unallocated, with no budget".
 
 ### The FinOps Framework on every finding
@@ -111,7 +149,7 @@ Usage & Cost) · `value` (Quantify Business Value) · `optimize` (Optimize Usage
 | 11 Expensive run | optimize | Workload Optimization | usage |
 | 12 Deleted job still billed | optimize | Workload Optimization | usage |
 | 13 Commitment readiness | optimize | Rate Optimization | rate |
-| 14 Allocation / ownership / budgets (questions) | manage | Allocation · Budgeting | null |
+| 14 Allocation / ownership / budgets (tags, alerts; questions for owners and budgets) | manage | Allocation · Budgeting | null |
 
 ## Every finding
 
@@ -134,6 +172,28 @@ every reviewed record carries (`meaning`, `impact`, `risk`, `recommendation`) an
 
 Amounts are at **list price, not the client's rates** — write it that way in `impact`.
 
+## An estimate instead of billing
+
+Work from an estimated view as from a read one, with these limits, and **never call its amounts billed
+or list-price spend**: in `impact` and `detail` write "estimated by Velox from SQL warehouse up-time,
+not billed".
+
+- **Rules that apply:** 1 (warehouses only — no job cost), 4 (by `avg_seconds`; no `read_bytes`), 5,
+  8, 9, 10 (by DBU per statement-hour: `dbu` ÷ (`total_seconds` / 3,600) — a warehouse that is up far
+  longer than it is busy; "cost but no statement" cannot happen, up-time comes from statements),
+  7 per warehouse, and 14 (`governance.json` is saved whether billing answered or not; a top driver
+  in the tags bullet is ranked by the estimate).
+- **Rules that do not:** 2, 3, 6, 11, 12 (they need billed products or a job's cost), 13 (never a
+  commitment from an estimate), 7 per job and per DBU.
+- **Evidence:** `evidence[0]` is the estimate's file and line,
+  `assessment/<project>/system-tables/<date>/dev/estimate/cost_by_warehouse.json:9`, `kind: inferred`
+  (Velox worked the number out; the workspace did not bill it).
+- **Saving:** only from the estimate's own numbers, `"basis": "Velox estimate, not billed"`; the
+  `trade_off` as usual. Severity by the share of the **estimated** total, and say the true total is
+  higher.
+- **Check before deciding:** one open question to the account admin — the billed Databricks cost of
+  the window (Azure Cost Management / the account console), `default`: "Use Velox's estimate".
+
 ## A job's code
 
 `jobs.code` is there only where the job is shared with the app's service principal (CAN VIEW). Where
@@ -145,8 +205,9 @@ a one-time run or a deleted job is a fact, not a gap.
 
 - **A view refused** (the turn: "<ENV>'s <view> could not be read: <the app's words>"): one open
   question per view, `ask` the role the words name (an account admin enables a schema, a metastore
-  admin grants the app's service principal), `default`: "Leave <view> out of the review", `impact_if_wrong`
-  by what the view would have shown. Copy the app's words into `why`; do not reword them.
+  admin grants the app's service principal), `default`: "Leave <view> out of the review" — or, for a
+  view Velox estimated, "Use Velox's estimate for <view>" — `impact_if_wrong` by what the view would
+  have shown. Copy the app's words into `why`; do not reword them.
 - **A workspace not measured** (no Velox, or its app did not answer): no finding about it. Velox
   saves the list with each reason in `system-tables/<date>/not_measured.json`, and the report names
   them from it (`assessment-synthesis` §8a). Do not write a list of your own.
@@ -154,7 +215,8 @@ a one-time run or a deleted job is a fact, not a gap.
 ## Then
 
 Write `review.md` for the run, as every run does, and build the DRAFT report (`assessment-synthesis`,
-`--include-unreviewed`). Its §8a carries what was measured, where, over which dates, at list price,
+`--include-unreviewed`). Its §8a carries what was measured, where, over which dates, at list price
+(or estimated, from `estimate/`, marked so),
 the most expensive jobs and warehouses, the workspaces not measured, and your findings grouped by
 `finops_domain` — every
 number in it is computed from the saved files by the generator, not written by you.
