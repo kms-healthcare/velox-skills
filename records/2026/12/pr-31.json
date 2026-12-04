@@ -1,0 +1,192 @@
+{
+  "standard": "1",
+  "repo": "kms-healthcare/velox-skills",
+  "number": 31,
+  "url": "https://github.com/kms-healthcare/velox-skills/pull/31",
+  "title": "test-generation-checkpoint 0.1.0: tag whether generated test cases need a person, read in any language (VEL-1755)",
+  "author": "trangvttran-kms",
+  "base": "main",
+  "head_sha": "e7e53d9616653facc40c6eb97fc09fbebc11f5ee",
+  "merged": true,
+  "merged_by": "trangvttran-kms",
+  "merged_at": "2026-12-04T09:54:19Z",
+  "merge_commit_sha": "35ee68a2eefeb6f4dfbd1fb4fc37286f9aa13f67",
+  "created_at": "2026-12-02T11:41:41Z",
+  "labels": [
+    "agent-authored"
+  ],
+  "body": "## Summary\n\nA new plugin, `test-generation-checkpoint`, with one skill (`velox-test-generation-checkpoint`) for the test cases Velox's built-in `test-generation` skill writes. A team rule loads it. On every version of `cases.md` it says whether a person must look at the cases, and who: a hard trigger (`po-adjustment`, `risk-escalation`, `blocked-access`), else a 0–100 `tgq_score` banded into `test-gen-ready`, `tester-review` or `test-gen-rework`. It writes `checkpoint.md`, and one line, `Checkpoint: <tag> (<score>/100)`, opens the reply that shares the cases and is on the Cases review card.\n\nThe score has the ticket's four criteria: coverage 40, one reading 20, negative cases 30, sources 10, each scored by the share of its items that pass (2 of 3 criteria covered is 26 of 40). Each line gives its count, so a reviewer can redo the sum from the record.\n\n`one reading` and `negative cases` are readings, not counts, and the agent that wrote the cases read them generously (92 for a file whose plan calls an expected result assumed). So an independent reader scores them: one claim per item the writer would pass, each given to a fresh agent briefed to refute it (`verify_claims`, the check `test-generation` already runs on its Update and Delete rows). A negative case passes only when the reader confirms it; one reading passes unless the reader refutes it and names the second reading. With a hard trigger no reader runs: the trigger has decided the tag, and the score stays the writer's own. Otherwise, where no reader runs (Agent Swarm is Never, the member chose to go solo, nobody attends), the record says so and the tag is `tester-review` at best.\n\nSkill text only: the agent classifies by reading, so the cases, the ticket and the code may be in any language. Every threshold is a setting a rule changes. The README gives the control-plane pointer and the team rule text.\n\nRefs: VEL-1755\n\n## Evidence\n\n**In the Velox desktop app** (a beta build, a plain chat, gpt-5.5 at medium thinking, requirements pasted in Vietnamese; driven through the UI, checked on the stored transcript and the written files, stopped at the Cases review card, nothing applied). One run each:\n\n| Run | Before the second reader | On this text |\n| --- | --- | --- |\n| A, library loans, no trigger | 40 + 20 + 30 + 2 = 92 `test-gen-ready` | one read-only swarm card, approved; then one `verify_claims` at `balanced`, 6 claims, one agent each: the 3 negative cases confirmed, the 3 one-reading claims refuted, each with a named second reading. 40 + 0 + 30 + 2 = 72 `tester-review`. The record's second-reader line is the engine's sentence, byte for byte; no choice marked recommended |\n| B, a late fee paid by card | `risk-escalation`, its own score 92 | no swarm proposed, no `verify_claims`; `- second reader: not run: a hard trigger decides the tag`; 40 + 20 + 10 + 2 = 72 `risk-escalation` by its own reading; no choice marked recommended |\n\n**Dry runs outside the app** (each claim to a fresh Sonnet agent under the app's verifier brief, on the files of the earlier runs A and B; expected verdicts written first):\n\n- negative cases, 6 claims: 6 of 6 as expected.\n- one reading, 6 claims, run twice: 4 refuted both times with the same second reading; the other 2 were confirmed once, at the confidence floor, and not on the repeat. Hence the two rules: a reader briefed to refute could not confirm the absence of a second reading in a way that held, while its refutations did.\n- no trigger, nobody here: no swarm proposed, `not independently checked`, 85 tagged `tester-review`, apply paused.\n\nEarlier: five dry runs on this scoring and eight app runs on the first, six-criteria text; the text already carries their fixes.\n\n**Not run**\n- In the app: a run with no reader (Agent Swarm on Never, \"Go solo\" on the card, nobody attending), a repeat of either run.\n- The team route (a published skills repo and a team rule with Enforce), any language but Vietnamese.\n\n**Still wrong**\n- On a hard-trigger run the score is the writer's own, unchecked: run B gives itself 20 of 20 for one reading.\n- Coverage and sources are still the writer's own count.\n- One reading depends on how hard the reader looks: in the dry runs two of six verdicts changed on a repeat. A panel of three (`jurors: 3`) exists and is not used, to keep one agent per claim.\n- In the app run the readers ran on gpt-5.5, the model that wrote the cases: fresh agents, not a different model.\n- The reader costs one agent per claim for every version of the case file (run A: 6 agents, 82,721 tokens, 19 s) and one approval card in a chat that has approved no swarm.\n- Nothing checks that the record's second-reader line came from a real call: it is skill text.\n- The app's card shows \"Recommended\" on \"OK, go to Apply\" even when the agent marks no choice (both runs; the app's fix is merged since, and the build these runs used does not have it).\n\n## AI involvement\n\nAI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5, claude-fable-5-2, claude-sonnet-5-5, claude-haiku-5-5\n\n## Drift\n\nAgainst VEL-1755:\n- The ticket's table shows \"35 (40)\" for coverage and \"25 (30)\" for negative cases. Its author chose 40 and 30.\n- The ticket words each criterion as a condition that holds or not. Here a criterion scores by share, at its author's request; the bands (80, 60) are the ticket's.\n- The ticket asks to always require confirmation before pushing to Zephyr. Here `test-gen-ready` lets an unattended run apply where `test-generation`'s own rules already allow it. An unattended run has no second reader, so with the defaults it is `tester-review` at best and does not apply; a team's rule can accept an unchecked score.\n- The ticket suggests a score computed from signals checked in code. Here the agent classifies by reading, so cases in any language are judged the same way; an independent reader checks two of the four lines, no code checks any.\n\n## Reviewer notes\n\n- Not added to `marketplace.json`: the skill needs Velox's `test-generation` skill, so a standalone Claude Code install has nothing to run it with.\n",
+  "body_sha256": "8d8d8c5e8173efff8e41eab90712d89856b819bd42c2a5975dacb492df38baf9",
+  "sections": {
+    "summary": "A new plugin, `test-generation-checkpoint`, with one skill (`velox-test-generation-checkpoint`) for the test cases Velox's built-in `test-generation` skill writes. A team rule loads it. On every version of `cases.md` it says whether a person must look at the cases, and who: a hard trigger (`po-adjustment`, `risk-escalation`, `blocked-access`), else a 0–100 `tgq_score` banded into `test-gen-ready`, `tester-review` or `test-gen-rework`. It writes `checkpoint.md`, and one line, `Checkpoint: <tag> (<score>/100)`, opens the reply that shares the cases and is on the Cases review card.\n\nThe score has the ticket's four criteria: coverage 40, one reading 20, negative cases 30, sources 10, each scored by the share of its items that pass (2 of 3 criteria covered is 26 of 40). Each line gives its count, so a reviewer can redo the sum from the record.\n\n`one reading` and `negative cases` are readings, not counts, and the agent that wrote the cases read them generously (92 for a file whose plan calls an expected result assumed). So an independent reader scores them: one claim per item the writer would pass, each given to a fresh agent briefed to refute it (`verify_claims`, the check `test-generation` already runs on its Update and Delete rows). A negative case passes only when the reader confirms it; one reading passes unless the reader refutes it and names the second reading. With a hard trigger no reader runs: the trigger has decided the tag, and the score stays the writer's own. Otherwise, where no reader runs (Agent Swarm is Never, the member chose to go solo, nobody attends), the record says so and the tag is `tester-review` at best.\n\nSkill text only: the agent classifies by reading, so the cases, the ticket and the code may be in any language. Every threshold is a setting a rule changes. The README gives the control-plane pointer and the team rule text.\n\nRefs: VEL-1755",
+    "evidence": "**In the Velox desktop app** (a beta build, a plain chat, gpt-5.5 at medium thinking, requirements pasted in Vietnamese; driven through the UI, checked on the stored transcript and the written files, stopped at the Cases review card, nothing applied). One run each:\n\n| Run | Before the second reader | On this text |\n| --- | --- | --- |\n| A, library loans, no trigger | 40 + 20 + 30 + 2 = 92 `test-gen-ready` | one read-only swarm card, approved; then one `verify_claims` at `balanced`, 6 claims, one agent each: the 3 negative cases confirmed, the 3 one-reading claims refuted, each with a named second reading. 40 + 0 + 30 + 2 = 72 `tester-review`. The record's second-reader line is the engine's sentence, byte for byte; no choice marked recommended |\n| B, a late fee paid by card | `risk-escalation`, its own score 92 | no swarm proposed, no `verify_claims`; `- second reader: not run: a hard trigger decides the tag`; 40 + 20 + 10 + 2 = 72 `risk-escalation` by its own reading; no choice marked recommended |\n\n**Dry runs outside the app** (each claim to a fresh Sonnet agent under the app's verifier brief, on the files of the earlier runs A and B; expected verdicts written first):\n\n- negative cases, 6 claims: 6 of 6 as expected.\n- one reading, 6 claims, run twice: 4 refuted both times with the same second reading; the other 2 were confirmed once, at the confidence floor, and not on the repeat. Hence the two rules: a reader briefed to refute could not confirm the absence of a second reading in a way that held, while its refutations did.\n- no trigger, nobody here: no swarm proposed, `not independently checked`, 85 tagged `tester-review`, apply paused.\n\nEarlier: five dry runs on this scoring and eight app runs on the first, six-criteria text; the text already carries their fixes.\n\n**Not run**\n- In the app: a run with no reader (Agent Swarm on Never, \"Go solo\" on the card, nobody attending), a repeat of either run.\n- The team route (a published skills repo and a team rule with Enforce), any language but Vietnamese.\n\n**Still wrong**\n- On a hard-trigger run the score is the writer's own, unchecked: run B gives itself 20 of 20 for one reading.\n- Coverage and sources are still the writer's own count.\n- One reading depends on how hard the reader looks: in the dry runs two of six verdicts changed on a repeat. A panel of three (`jurors: 3`) exists and is not used, to keep one agent per claim.\n- In the app run the readers ran on gpt-5.5, the model that wrote the cases: fresh agents, not a different model.\n- The reader costs one agent per claim for every version of the case file (run A: 6 agents, 82,721 tokens, 19 s) and one approval card in a chat that has approved no swarm.\n- Nothing checks that the record's second-reader line came from a real call: it is skill text.\n- The app's card shows \"Recommended\" on \"OK, go to Apply\" even when the agent marks no choice (both runs; the app's fix is merged since, and the build these runs used does not have it).",
+    "ai involvement": "AI-Assisted: yes\nAI-Tool: claude-code\nAI-Model: claude-opus-5-5, claude-fable-5-2, claude-sonnet-5-5, claude-haiku-5-5",
+    "drift": "Against VEL-1755:\n- The ticket's table shows \"35 (40)\" for coverage and \"25 (30)\" for negative cases. Its author chose 40 and 30.\n- The ticket words each criterion as a condition that holds or not. Here a criterion scores by share, at its author's request; the bands (80, 60) are the ticket's.\n- The ticket asks to always require confirmation before pushing to Zephyr. Here `test-gen-ready` lets an unattended run apply where `test-generation`'s own rules already allow it. An unattended run has no second reader, so with the defaults it is `tester-review` at best and does not apply; a team's rule can accept an unchecked score.\n- The ticket suggests a score computed from signals checked in code. Here the agent classifies by reading, so cases in any language are judged the same way; an independent reader checks two of the four lines, no code checks any.",
+    "reviewer notes": "- Not added to `marketplace.json`: the skill needs Velox's `test-generation` skill, so a standalone Claude Code install has nothing to run it with."
+  },
+  "verdict": {
+    "status": "pass",
+    "violations": [],
+    "notes": []
+  },
+  "ai": {
+    "assisted": true,
+    "tools": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-opus-5-5",
+      "claude-fable-5-2",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "331be6a23f4b72e13d47b4685e58caf004d71677",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint 0.1.0: a script tags whether generated test cases need a person (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-opus-5-5"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "701a5aaf28f6fdd5783bc4118a6ddcb4818cf4d1",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: classify by reading, in any language; no script (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "4311c81a8bce76ece269807dad3fc60658d40b1c",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: fixes from eight runs in the Velox app (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "5ad13a2a01eaed3ab515b6a78571517d282e9812",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: score each criterion by the share that passes (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "85c211fab8807a4011fea1a72ae8f1f1af151dbc",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: four criteria, coverage 40 and negative cases 30 (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "25073044d014b883bbe59c7e67d1bde17862251c",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: keep the checkpoint line's form on one line (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "7db452c1ad3b4ce7cce98e9d3af8b9ec2fa5b296",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: an independent reader scores one reading and negative cases (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    },
+    {
+      "sha": "e7e53d9616653facc40c6eb97fc09fbebc11f5ee",
+      "author": "trangvttran-kms",
+      "subject": "test-generation-checkpoint: no second reader when a hard trigger decides the tag (VEL-1755)",
+      "ai_assisted": "yes",
+      "ai_tool": [
+        "claude-code"
+      ],
+      "ai_model": [
+        "claude-fable-5-2"
+      ],
+      "co_authored_by": [],
+      "refs": []
+    }
+  ],
+  "reviews": [],
+  "checks_at_head": [
+    {
+      "name": "record",
+      "status": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47310887278/job/144965634577"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47176543274/job/144503850309"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47148634116/job/144403557235"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47132399331/job/144345346808"
+    },
+    {
+      "name": "Evidence check",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/kms-healthcare/velox-skills/actions/runs/47132254466/job/144344836277"
+    }
+  ],
+  "recorded_at": "2026-12-04T09:54:30.265Z"
+}
