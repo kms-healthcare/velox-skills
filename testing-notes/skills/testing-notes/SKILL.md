@@ -2,7 +2,7 @@
 name: testing-notes
 description: "Writes a short Testing Notes comment on a Jira ticket after its pull request is merged, listing the existing features outside the ticket's own feature that run through code the pull request modified, with the scenarios QA should re-run on each. Use when a merged pull request needs a regression-impact note for QA, including unattended CI runs started by a PR merge."
 metadata:
-  version: "0.9.3"
+  version: "0.9.4"
 ---
 
 # Testing notes
@@ -137,7 +137,8 @@ Rules:
 impacted area, so QA can confirm that area still behaves as it did before this change. Pick the
 flows in that area that actually pass through the modified code, stated from the user's side.
 - The test type goes in square brackets at the start of each scenario.
-- Each scenario is one line: what to check. Add a reason of 3-6 words after a dash only when it is
+- Each scenario is one line and checks one thing: never join two actions with "and" (write two
+scenarios, each verified on its own). It says what to check. Add a reason of 3-6 words after a dash only when it is
 not obvious. Never write a full explanatory sentence. Keep each scenario under about 20 words,
 reason included.
 - Every scenario must lead to a concrete consequence the user or caller would see if the change
@@ -147,7 +148,9 @@ affect" or "could break" without saying what breaks.
 scenario uses (a button, a field, a dialog box) exists there. A parameter that an endpoint accepts
 but no screen sends is not something a user can do: drop that scenario. For example, do not write
 "export with a date filter" when the export dialog has no date filter. If the flow has no screen (a
-backend job, an API used only by other systems), check the endpoint or its callers instead.
+backend job, an API used only by other systems), check the endpoint or its callers instead. For each
+control, name to yourself the file and component where it lives. If you cannot name them, you have
+not verified it: drop the scenario.
 - Write each scenario as what the user does on screen (open, click, enter, check), not as an
 endpoint, a call or a field name.
 - 2-4 scenarios per area is normal. More than that: split the area in two.

@@ -1,5 +1,5 @@
 {
   "name": "testing-notes",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "Given a Jira ticket key, find its merged PR, read the diff, name the impact areas and the scenarios to re-run, and write short Testing Notes on the ticket."
 }
