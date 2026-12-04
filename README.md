@@ -42,6 +42,60 @@ report and the workbook are the deliverables. Exactly one report is produced, an
 
 Skills are written in English. Artifacts are produced in the user's working language.
 
+### `test-generation-checkpoint`
+
+One skill, `velox-test-generation-checkpoint`, for the test cases Velox's built-in `test-generation`
+skill writes. Right after `cases.md` is written, it gives the tag that says whether a person must
+look at the cases before they are relied on, and who: a hard trigger (`po-adjustment`,
+`risk-escalation`, `blocked-access`), else a 0–100 `tgq_score` banded into `test-gen-ready`,
+`tester-review` or `test-gen-rework`. It records the tag in `checkpoint.md`, puts it on the Cases
+review card, and lets an unattended run apply only on `test-gen-ready`. Every threshold is a
+setting a rule changes, item by item.
+
+It is skill text only. The agent classifies by reading: what a case does decides what it is, not
+its title, a tag or a keyword, so the cases, the ticket and the code may be in any language and a
+team's own format. A criterion scores by the share of its items that pass (2 of 3 criteria covered
+is 26 of the 40 coverage points), and its line in the record gives that count and names the cases
+that earn or lose it, so a reviewer can check the tag from `checkpoint.md` alone.
+
+Two of the four lines are readings, not counts (`one reading`, `negative cases`), and the agent
+that wrote the cases reads its own work generously. So, unless a hard trigger has already decided
+the tag, an independent reader scores them: one claim per item, each given to a fresh agent whose
+job is to refute it (Velox's `verify_claims`, the check `test-generation` already runs on its
+Update and Delete rows). It needs Agent Swarm on (Ask or Auto): on Ask, a chat that has approved
+no swarm yet shows one card for it. Where no reader runs and no hard trigger fired (Swarm is
+Never, the member chose to go solo, nobody attends the run), the record says
+`not independently checked` and the tag is `tester-review` at best, so with the defaults a run
+nobody attends does not apply. A team that accepts a score no second reader checked says so in
+its rule ("checkpoint: a score no second reader checked may be test-gen-ready").
+
+To use it in Velox, an admin does two things on the control plane:
+
+1. Publishes the skills repo: `https://github.com/kms-healthcare/velox-skills.git`, ref `main`,
+   folder `test-generation-checkpoint`.
+2. Adds a team rule, tagged **Chat** (no app tag, so it is in the prompt before `cases.md` is
+   written), with Enforce on so a member's own rule cannot skip it:
+
+   ```
+   When you run the `test-generation` skill, load the `velox-test-generation-checkpoint` skill
+   (`load_skill`) with it, and follow it on every version of `cases.md`, right after the file is
+   written: in every run, also when the member asks for the files only, or no review or apply
+   follows. Its checkpoint line (`Checkpoint: <tag> (<score>/100)`) is on the Cases review card and
+   is the first line of the reply that shares `cases.md`.
+
+   In a run nobody attends (a schedule), apply only when the checkpoint's tag is `test-gen-ready`;
+   with any other tag, `cases.md` is the result and the report names the tag and who acts. This
+   rule never allows an apply by itself: an unattended apply still needs a rule that says the run
+   may apply.
+
+   If that skill cannot be loaded, say so on the Cases review card (in an unattended run, in the
+   report) and do not apply unattended.
+   ```
+
+Velox loads a team's published skills only where the team's policy allows imported apps.
+`velox run chat` loads a team's skills but not its rules: a command-line run works the checkpoint
+only when its prompt names the skill.
+
 ## Repository layout
 
 ```
