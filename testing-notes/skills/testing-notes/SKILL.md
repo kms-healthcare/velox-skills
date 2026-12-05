@@ -2,7 +2,7 @@
 name: testing-notes
 description: "Writes a short Testing Notes comment on a Jira ticket after its pull request is merged, listing the existing features outside the ticket's own feature that run through code the pull request modified, with the scenarios QA should re-run on each. Use when a merged pull request needs a regression-impact note for QA, including unattended CI runs started by a PR merge."
 metadata:
-  version: "0.10.0"
+  version: "0.10.1"
 ---
 
 # Testing notes
@@ -51,8 +51,8 @@ to look for neighbouring areas that may be affected the same way.
 
 ## Step 2 — Get the diff
 
-Read the pull request through the `github` app: its title, its changed-file list with additions
-and deletions, and its diff. The pull request is already merged, so its merge state is not checked.
+Read the pull request through the `github` app: its title, its description and comments, its
+changed-file list with additions and deletions, and its diff. The pull request is already merged, so its merge state is not checked.
 
 Do not fabricate a diff. If the diff cannot be read, stop: end the run with one line saying so,
 and write no note. Do not guess impact from the ticket text alone.
@@ -181,6 +181,10 @@ endpoint, a call or a field name.
 - If nothing outside the ticket's own feature uses the changed code, write "No impact outside this
 feature."
 - Do not invent areas, scenarios, file paths or test case IDs.
+- A removed guard or condition is not a behaviour that "still holds". Do not write a Regression
+scenario that expects the old behaviour. Write it as an [Exploratory] probe of what the removal now
+allows (for example "send a second request while one is pending, and check what the page and the
+notifications do").
 - The self-verification line is a light check, not a judgement: look in the PR description, its
 comments and the ticket for evidence that the developer tested the change and thought about what
 else it reaches (test notes, screenshots, a checklist). Report only what you find, and where.
