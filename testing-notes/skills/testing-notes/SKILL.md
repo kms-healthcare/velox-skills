@@ -2,7 +2,7 @@
 name: testing-notes
 description: "Writes a short Testing Notes comment on a Jira ticket after its pull request is merged, listing the existing features outside the ticket's own feature that run through code the pull request modified, with the scenarios QA should re-run on each. Use when a merged pull request needs a regression-impact note for QA, including unattended CI runs started by a PR merge."
 metadata:
-  version: "0.10.1"
+  version: "0.10.2"
 ---
 
 # Testing notes
@@ -188,6 +188,15 @@ notifications do").
 - The self-verification line is a light check, not a judgement: look in the PR description, its
 comments and the ticket for evidence that the developer tested the change and thought about what
 else it reaches (test notes, screenshots, a checklist). Report only what you find, and where.
+
+Before you post, read your draft once more, line by line, and delete any scenario that fails one
+of these checks:
+
+1. A control it uses (a button, a field, a dialog box) that you did not open in the source, even
+once. A dialog that seems like it should have a comment box is not proof it has one.
+2. It tests what the ticket built or changed on purpose (a new title, a new field, the new reason
+shown in a list).
+3. It has two actions, or no concrete consequence, or no change from the diff as its reason.
 
 Example (illustrative). A pull request for a ticket that adds a discount line to the invoice PDF
 also changes `formatCurrency`, a helper in a shared utilities module. The note:
