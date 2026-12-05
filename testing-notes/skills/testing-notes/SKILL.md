@@ -2,7 +2,7 @@
 name: testing-notes
 description: "Writes a short Testing Notes comment on a Jira ticket after its pull request is merged, listing the existing features outside the ticket's own feature that run through code the pull request modified, with the scenarios QA should re-run on each. Use when a merged pull request needs a regression-impact note for QA, including unattended CI runs started by a PR merge."
 metadata:
-  version: "0.10.2"
+  version: "0.10.3"
 ---
 
 # Testing notes
@@ -156,6 +156,9 @@ Self-verification: <found in the PR or ticket: say where> / <not found>
 
 Rules:
 
+- Write nothing outside this template: no summary line, no heading of your own, no closing remark.
+- A scenario is one line of the form `<what to check> — <what changed>`: one dash, no full stop,
+no second sentence. If it needs a second sentence, it is two scenarios or it is too long.
 - The ticket's own feature is never listed. QA tests it from the acceptance criteria.
 - A scenario is not a test of the ticket's new behaviour. It is something to re-run in the
 impacted area, so QA can confirm that area still behaves as it did before this change. Pick the
